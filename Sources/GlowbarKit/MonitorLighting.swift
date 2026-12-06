@@ -21,8 +21,25 @@ public enum LightingError: Error, LocalizedError {
     }
 }
 
-/// One opened lighting controller.
-public final class LightingController {
+/// A connected lighting controller, as the session drives it.
+public protocol LightingController: AnyObject {
+    var productName: String { get }
+    /// Known once the controller has answered an identity query.
+    var firmwareVersion: String? { get }
+    /// Shows `settings` on the light bar.
+    func apply(_ settings: LightingSettings) throws
+}
+
+/// Where connected controllers come from; `onChange` fires on hot-plug.
+@MainActor
+public protocol LightingControllerSource: AnyObject {
+    var controllers: [any LightingController] { get }
+    var onChange: (() -> Void)? { get set }
+    func start()
+}
+
+/// One opened lighting controller on USB.
+public final class HIDLightingController: LightingController {
     let device: IOHIDDevice
     public private(set) var info: ControllerInfo?
     private var sessionPrepared = false
@@ -32,6 +49,8 @@ public final class LightingController {
     public var productName: String {
         (IOHIDDeviceGetProperty(device, kIOHIDProductKey as CFString) as? String) ?? "Monitor"
     }
+
+    public var firmwareVersion: String? { info?.firmwareVersion }
 
     func open() throws {
         let result = IOHIDDeviceOpen(device, IOOptionBits(kIOHIDOptionsTypeNone))
@@ -83,9 +102,10 @@ public final class LightingController {
 
 /// Finds monitor lighting controllers and tracks hot-plug.
 @MainActor
-public final class LightingControllerBrowser {
+public final class LightingControllerBrowser: LightingControllerSource {
     private let manager = IOHIDManagerCreate(kCFAllocatorDefault, IOOptionBits(kIOHIDOptionsTypeNone))
-    public private(set) var controllers: [LightingController] = []
+    private var opened: [HIDLightingController] = []
+    public var controllers: [any LightingController] { opened }
     public var onChange: (() -> Void)?
 
     public init() {
@@ -113,23 +133,23 @@ public final class LightingControllerBrowser {
     }
 
     /// One-shot synchronous enumeration (for the CLI).
-    public func enumerate() -> [LightingController] {
+    public func enumerate() -> [HIDLightingController] {
         IOHIDManagerOpen(manager, IOOptionBits(kIOHIDOptionsTypeNone))
         let devices = (IOHIDManagerCopyDevices(manager) as? Set<IOHIDDevice>) ?? []
         for device in devices { added(device) }
-        return controllers
+        return opened
     }
 
     private func added(_ device: IOHIDDevice) {
-        guard !controllers.contains(where: { $0.device == device }) else { return }
-        let controller = LightingController(device: device)
+        guard !opened.contains(where: { $0.device == device }) else { return }
+        let controller = HIDLightingController(device: device)
         guard (try? controller.open()) != nil else { return }
-        controllers.append(controller)
+        opened.append(controller)
         onChange?()
     }
 
     private func removed(_ device: IOHIDDevice) {
-        controllers.removeAll { $0.device == device }
+        opened.removeAll { $0.device == device }
         onChange?()
     }
 }
