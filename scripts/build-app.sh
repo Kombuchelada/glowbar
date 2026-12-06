@@ -38,13 +38,16 @@ fi
 
 # Builds <product> once per architecture and merges the slices with lipo, printing the
 # universal binary's path. `swift build --arch arm64 --arch x86_64` would need Xcode's
-# build system; this also works with just the Command Line Tools.
+# build system; this also works with just the Command Line Tools. Each architecture gets
+# its own scratch path: the Swift Build engine (the default from Swift 6.4) puts every
+# triple's products in the same folder, so the second slice would overwrite the first.
 universal() {
   local product=$1 slices=() arch
   for arch in arm64 x86_64; do
-    local triple="$arch-apple-macosx14.0"
-    swift build --package-path "$root" -c release --triple "$triple" --product "$product" >&2
-    slices+=("$(swift build --package-path "$root" -c release --triple "$triple" --show-bin-path)/$product")
+    local build=(swift build --package-path "$root" --scratch-path "$root/.build/release-$arch"
+      -c release --triple "$arch-apple-macosx14.0")
+    "${build[@]}" --product "$product" >&2
+    slices+=("$("${build[@]}" --show-bin-path)/$product")
   done
   mkdir -p "$root/build/universal"
   lipo -create "${slices[@]}" -output "$root/build/universal/$product"
