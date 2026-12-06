@@ -175,6 +175,18 @@ swift build
 swift test
 ```
 
+CI also checks formatting, the workflows and the app bundle. To run the same checks locally
+(`brew install actionlint` first):
+
+```sh
+./scripts/lint.sh             # swift format lint --strict; --fix reformats in place
+actionlint                    # GitHub Actions workflows
+./scripts/build-app.sh && ./scripts/check-app.sh --adhoc build/Glowbar.app
+```
+
+`scripts/lint.sh` should use the same `swift format` as CI (Xcode 27.2, `swift format
+--version` 6.4.4). Another version may format some lines differently.
+
 | Path | What it is |
 | --- | --- |
 | `Sources/GlowbarKit` | Protocol encoder (`LightingProtocol.swift`), IOKit HID transport (`MonitorLighting.swift`), and the Home Assistant MQTT bridge (`HomeAssistant.swift`, `MQTTClient.swift`, `MQTTPacket.swift`) |
