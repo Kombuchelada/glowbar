@@ -143,8 +143,8 @@
           </li>
         </ul>
         <p>
-          The same poll answered one more question. The controller's HID interface, the part
-          Glowbar talks to, appears within 100 ms of the USB device. So once Glowbar reacts to a
+          One more measurement mattered. The controller's HID interface, the part Glowbar talks
+          to, appears within 100 ms of the USB device. So once Glowbar reacts to a
           reconnect, any blink that's left is the controller's own boot time, not app latency.
         </p>
 
@@ -158,14 +158,16 @@
         </p>
 
         <figure>
+          <!-- Time t seconds after the display sleeps is drawn at x = 10 + (t + 10) * 540 / 140:
+               0 s is x 48.6, the USB power windows start at 50.5, 80.5 and 110.5 s and last 4.5 s. -->
           <svg class="timeline" viewBox="0 0 560 284" role="img" aria-labelledby="timeline-title timeline-desc">
             <title id="timeline-title">Timeline of the monitor's standby USB power cycle</title>
             <desc id="timeline-desc">
               Four rows over about two minutes. The Mac's display sleeps at 0 seconds. The
               monitor's USB power stays on until about 25 seconds, then comes on for about 4.5
               seconds out of every 30. Before the fix, the light bar is lit with the factory
-              effect for each of those windows. After the fix, only a short boot blink is left
-              at the start of each window.
+              effect for each of those windows. After the fix, by design, only a short boot blink
+              is left at the start of each window.
             </desc>
             <text class="tl-label" x="10" y="20">Mac display</text>
             <text class="tl-note" x="550" y="20" text-anchor="end">asleep from 0 s</text>
@@ -185,7 +187,7 @@
             <rect class="tl-on" x="359.1" y="152" width="17.3" height="22"/>
             <rect class="tl-on" x="474.8" y="152" width="17.3" height="22"/>
             <text class="tl-label" x="10" y="206">Light bar, after the fix</text>
-            <text class="tl-note" x="550" y="206" text-anchor="end">boot blink only</text>
+            <text class="tl-note" x="550" y="206" text-anchor="end">by design: boot blink only</text>
             <rect class="tl-track" x="10" y="214" width="540" height="22" rx="3"/>
             <rect class="tl-on" x="243.4" y="214" width="3.8" height="22"/>
             <rect class="tl-on" x="359.1" y="214" width="3.8" height="22"/>
@@ -208,21 +210,23 @@
           </svg>
           <figcaption>
             Solid bars are on or lit; empty bars are off or dark. The display sleeps at 0 s, and
-            timings are approximate. The boot blink after the fix is the controller starting up,
-            and I haven't measured its length.
+            timings are approximate. The last row shows what the fix is designed to do: the blink
+            left is the controller starting up, and I haven't measured its length. The diagram
+            leaves out the longer pause described below.
           </figcaption>
         </figure>
 
         <p>
-          The overnight logs also show a longer gap, about 12 minutes, soon after the display goes
-          to sleep. My guess is the OLED panel's care cycle, but I haven't confirmed it.
+          There also seems to be a longer pause, about 12 minutes, right after the display goes to
+          sleep. I haven't confirmed it or its cause; my best guess is the OLED panel's care
+          cycle.
         </p>
 
         <h2 id="bug">The bug in the app</h2>
         <p>
-          Glowbar was written for the obvious kind of reconnect: you unplug the cable, change the
-          effect in the panel, and plug the cable back in. So it only sent settings that had
-          changed while the monitor was disconnected. Overnight nothing changed. The setting was
+          Glowbar already handled one kind of reconnect: if you changed the effect while the
+          monitor was unplugged, it sent the new settings when the monitor came back. But it only
+          sent settings that had changed while the monitor was disconnected. Overnight nothing changed. The setting was
           Off before each power cut and Off after it, so Glowbar had nothing to send, and the
           controller showed its factory effect until the next cut.
         </p>
@@ -254,8 +258,9 @@
         <p>
           It shipped in
           <a href="https://github.com/Kombuchelada/glowbar/releases/tag/v1.1.3">Glowbar 1.1.3</a>.
-          Now, at every power cycle, the bar goes back to the saved effect as soon as the
-          controller accepts commands. The trade-offs are written down in the design record,
+          With it, at every power cycle, Glowbar sends the saved effect as soon as the controller
+          accepts commands, so only the controller's own boot should still show the factory
+          effect. The trade-offs are written down in the design record,
           <a href="https://github.com/Kombuchelada/glowbar/blob/main/docs/adr/0004-restore-on-every-connect.md">ADR 0004</a>:
           while the display sleeps, Glowbar sends a short burst of reports about every 30 seconds,
           and at launch it replaces whatever the monitor shows with the saved effect. Re-sending on
