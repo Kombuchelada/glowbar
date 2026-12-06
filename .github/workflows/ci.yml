@@ -8,6 +8,14 @@ on:
 permissions:
   contents: read
 
+env:
+  # The Xcode that the format job and the xcode-27 package job select, matching local
+  # development: Xcode 27.2, whose `swift format --version` is 6.4.4. swift format's output
+  # changes between toolchain releases, so when you move to a newer Xcode locally, change this
+  # and reformat (scripts/lint.sh --fix) in the same PR. A new major version also needs its
+  # runner image in both jobs (and in .github/actionlint.yaml).
+  XCODE_27_DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+
 jobs:
   build-and-test:
     name: Build and test
@@ -21,16 +29,13 @@ jobs:
 
   format:
     name: Format and lint (swift format)
-    # swift format's output changes between toolchain releases, so this job uses the same
-    # formatter as local development: Xcode 27.2, whose `swift format --version` is 6.4.4.
-    # macos-15 only goes up to Xcode 26.3, so it runs on the xcode-27 image instead. When
-    # you move to a newer Xcode locally, change DEVELOPER_DIR here and reformat
-    # (scripts/lint.sh --fix) in the same PR.
+    # Uses the same formatter as local development (XCODE_27_DEVELOPER_DIR above). macos-15
+    # only goes up to Xcode 26.3, so it runs on the xcode-27 image instead.
     runs-on: xcode-27
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@v7
+      - name: Select Xcode
+        run: echo "DEVELOPER_DIR=$XCODE_27_DEVELOPER_DIR" >> "$GITHUB_ENV"
       - name: Formatter version
         run: swift format --version
       - name: swift format lint --strict
@@ -65,15 +70,14 @@ jobs:
         include:
           - toolchain: macos-15's default Xcode
             runner: macos-15
-          - toolchain: Xcode 27.2
+          - toolchain: Xcode 27
             runner: xcode-27
-            developer-dir: /Applications/Xcode_27.2.app/Contents/Developer
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v7
       - name: Select Xcode
-        if: matrix.developer-dir
-        run: echo "DEVELOPER_DIR=${{ matrix.developer-dir }}" >> "$GITHUB_ENV"
+        if: matrix.runner == 'xcode-27'
+        run: echo "DEVELOPER_DIR=$XCODE_27_DEVELOPER_DIR" >> "$GITHUB_ENV"
       - name: Swift version
         run: swift --version
       - name: Build Glowbar.app with no signing identity
