@@ -3,8 +3,8 @@
 Glowbar is built by directing AI coding agents. The maintainer decides what Glowbar should do,
 sets the requirements, checks the results on a real monitor, and ships the releases. Agents
 ([Claude Code](https://claude.com/claude-code)) write the code, the tests, the docs and the
-pull requests. Every commit carries a `Co-Authored-By: Claude` trailer and every PR ends with
-"Generated with Claude Code", because that's how the work gets done.
+pull requests. Commits carry a `Co-Authored-By: Claude` trailer and PRs end with "Generated with Claude
+Code", because that's how the work gets done.
 
 This page shows the workflow, with links to the real issues and PRs.
 
@@ -37,7 +37,7 @@ Separate worktrees let several specs run at once. [#9](https://github.com/Kombuc
 [#10](https://github.com/Kombuchelada/glowbar/issues/10),
 [#11](https://github.com/Kombuchelada/glowbar/issues/11) and
 [#12](https://github.com/Kombuchelada/glowbar/issues/12) ran side by side, each told which
-part of the README was its own, so their PRs merge cleanly.
+part of the README was its own, so their PRs don't conflict.
 
 ### 3. Review passes
 
@@ -49,13 +49,16 @@ Before a PR leaves draft, it gets two reviews from fresh agents that didn't writ
   reason, and run fast? Tests that only restate the code are cut.
 
 One more agent fixes the findings that are in scope. Findings that would change the scope, or
-that need judgment, go into the PR description as open questions for the maintainer.
+that need judgment, go into the PR description as open questions for the maintainer. The PR
+for this page, [#21](https://github.com/Kombuchelada/glowbar/pull/21), lists what its review
+found and what changed because of it.
 
 ### 4. CI as the guardrail
 
-Every PR builds and runs the tests on a GitHub Actions macOS runner, and a PR is marked ready
-only once CI is green. [#10](https://github.com/Kombuchelada/glowbar/issues/10) adds format
-and workflow linting and a packaging check, and moves releases into a tag-triggered workflow.
+Every PR builds and runs the tests on a GitHub Actions macOS runner, and a PR leaves draft
+only once CI is green. [#10](https://github.com/Kombuchelada/glowbar/issues/10) is adding
+format and workflow linting and a packaging check, and moving releases into a tag-triggered
+workflow.
 
 CI has already earned its place. Its runner has an older Swift than the maintainer's Mac, and
 it timed out type-checking long byte-array literals that built fine locally. That lesson is
@@ -69,7 +72,7 @@ A PR says what changed, how it was tested, and what couldn't be tested:
   table against Mosquitto and Home Assistant in Docker, covering sleep, wake, broker restarts
   and a killed process.
 - [#5](https://github.com/Kombuchelada/glowbar/pull/5), the standby fix: the overnight log
-  counts that proved the cause, before and after.
+  counts that showed the cause.
 - [#7](https://github.com/Kombuchelada/glowbar/pull/7), notarization: a comparison with the
   previous release, and a plain note that no monitor was attached, asking the maintainer to
   try the signed build on the hardware before merging.
@@ -81,30 +84,28 @@ A PR says what changed, how it was tested, and what couldn't be tested:
   ([ADR 0005](adr/0005-laptop-first-home-assistant.md)), three ways to install
   ([ADR 0006](adr/0006-signed-notarized-distribution.md)). The maintainer merges every PR.
 - **Verifying on real hardware.** Agents never send commands to a monitor. The maintainer
-  checks every change that reaches the monitor on an AORUS FO32U2P. The names of the effects whose colors come from the
-  firmware, such as Scanner, Expand and Wave, come from watching what the monitor does with
-  each one.
+  checks changes that reach the monitor on an AORUS FO32U2P, and named effects such as
+  Scanner, Expand and Wave from watching them run.
 - **Diagnosing the real world.** The light bar flashing all night wasn't in the code. The
-  maintainer traced it to the monitor repowering its USB section about every 30 seconds in
-  standby, using the Mac's unified log, the Home Assistant logbook and a live `ioreg` poll
-  ([#5](https://github.com/Kombuchelada/glowbar/pull/5),
-  [ADR 0004](adr/0004-restore-on-every-connect.md)).
+  maintainer traced it, from system logs, to the monitor repowering its USB section about
+  every 30 seconds in standby ([ADR 0004](adr/0004-restore-on-every-connect.md) has the
+  evidence).
 - **Release and signing.** The Developer ID certificates, notarization, the Homebrew tap, and
   the decision to publish.
-- **The rules.** [AGENTS.md](../AGENTS.md), the specs, and the
-  [design records](adr/README.md) that keep agents from undoing a deliberate choice.
+- **The rules.** [AGENTS.md](../AGENTS.md), and the [design records](adr/README.md) that
+  keep agents from undoing a deliberate choice.
 
 ## Worked examples
 
 The maintainer asked an agent to review the repo, picked the items worth doing, and each one
-became a spec. Each issue links the PR that closed it.
+became a spec, closed by its own PR. GitHub lists that PR on each issue.
 
-| Issue | What it asked for |
-| --- | --- |
-| [#9](https://github.com/Kombuchelada/glowbar/issues/9) | Test seams and behavior tests for reconnect, debounce, Home Assistant and MQTT |
-| [#10](https://github.com/Kombuchelada/glowbar/issues/10) | Lint and format checks, a packaging check, and an automated release workflow |
-| [#11](https://github.com/Kombuchelada/glowbar/issues/11) | The design records, this page, and AGENTS.md |
-| [#12](https://github.com/Kombuchelada/glowbar/issues/12) | A project site on GitHub Pages, and README wording for search |
+| Issue | What it asked for | PR |
+| --- | --- | --- |
+| [#9](https://github.com/Kombuchelada/glowbar/issues/9) | Test seams and behavior tests for reconnect, debounce, Home Assistant and MQTT | [#19](https://github.com/Kombuchelada/glowbar/pull/19) |
+| [#10](https://github.com/Kombuchelada/glowbar/issues/10) | Lint and format checks, a packaging check, and an automated release workflow | on the issue |
+| [#11](https://github.com/Kombuchelada/glowbar/issues/11) | The design records, this page, and AGENTS.md | [#21](https://github.com/Kombuchelada/glowbar/pull/21) |
+| [#12](https://github.com/Kombuchelada/glowbar/issues/12) | A project site on GitHub Pages, and README wording for search | on the issue |
 
 ## Why it works
 

@@ -18,7 +18,7 @@ CLI should be on the PATH, and the app and CLI should never drift apart in versi
   ([#7](https://github.com/Kombuchelada/glowbar/pull/7)).
 - **Ad-hoc signing by default,** so building from source needs no certificate. With
   `SIGN_IDENTITY` set, the CLI and then the app are signed with the hardened runtime and a
-  secure timestamp. `--notarize` notarizes and staples them (#7).
+  secure timestamp. `--notarize` notarizes and staples them.
 - **Three ways in:**
   - **Homebrew:** `brew install --cask kombuchelada/tap/glowbar`, from
     [Kombuchelada/homebrew-tap](https://github.com/Kombuchelada/homebrew-tap). It installs the
@@ -44,9 +44,9 @@ CLI should be on the PATH, and the app and CLI should never drift apart in versi
 - Releases open like any other download, with no warnings.
 - Releasing needs the maintainer's Developer ID certificates and notarization credentials, so
   releases are the maintainer's job. [#10](https://github.com/Kombuchelada/glowbar/issues/10)
-  moves them into a tag-triggered workflow that uses those as repository secrets.
+  is moving them into a tag-triggered workflow that uses those as repository secrets.
 - Rebuilds aren't byte-identical, so the cask's `sha256` has to come from the zip actually
   uploaded to the release, not from a local rebuild.
 - The hardened runtime doesn't restrict HID access for an app outside the sandbox. Still, no
-  test can prove that without a monitor, so #7 asked the maintainer to try the signed build on
-  the real monitor before merging.
+  test can prove that without a monitor, so [#7](https://github.com/Kombuchelada/glowbar/pull/7)
+  asked the maintainer to try the signed build on the real monitor before merging.

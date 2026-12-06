@@ -26,8 +26,8 @@ plugged in while tests run, and a test must never change its lighting.
 
 - **Building reports inside the IOKit code.** Then the only way to check a report is to send
   it to a monitor.
-- **Testing through a fake HID layer alone.** Tests would check calls instead of bytes, and a
-  change to the bytes could pass unnoticed.
+- **Testing only through a fake HID layer, with no byte-level tests.** Tests would check calls
+  instead of bytes, and a change to the bytes could pass unnoticed.
 
 ## Consequences
 

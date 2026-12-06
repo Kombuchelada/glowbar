@@ -13,23 +13,19 @@ swift build
 swift test
 ```
 
-To check packaging, `./scripts/build-app.sh` builds a universal, ad-hoc signed
-`build/Glowbar.app`. It doesn't launch anything. Leave off `--install`, which copies a second
-Glowbar into `~/Applications` beside the maintainer's own.
-
-## The monitor is off limits
+## The monitor belongs to the maintainer
 
 A monitor is usually plugged in while you work, and anything that reaches its lighting
-controller changes the light bar.
+controller can change the light bar.
 
-- Leave Glowbar.app closed and `glowbar set` unrun: the app sends the saved settings the
-  moment it finds the controller. `glowbar effects`, `glowbar list` and `glowbar info` only
-  read.
-- Tests and harnesses drive a fake controller. Nothing they start creates a
-  `LightingControllerBrowser` or opens an `IOHIDDevice`. Check report bytes through
-  `ReportBuilder`.
-- Checking a change on the hardware is the maintainer's job. Say in the PR exactly what needs
-  checking.
+- Only the maintainer runs Glowbar.app or the `glowbar` CLI against the monitor. The app sends
+  the saved settings the moment it finds the controller, and every CLI command except
+  `glowbar effects` opens the controller.
+- Tests and harnesses stay off USB: check report bytes through `ReportBuilder`, and give
+  anything that needs a controller a fake one. Nothing a test starts creates a
+  `LightingControllerBrowser` or opens an `IOHIDDevice`.
+- Hardware checks are the maintainer's job. Say in the PR exactly what needs checking on the
+  monitor.
 
 ## CI's older Swift
 
