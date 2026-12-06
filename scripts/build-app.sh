@@ -82,14 +82,14 @@ cp "$app_bin" "$app/Contents/MacOS/Glowbar"
 cp "$cli_bin" "$app/Contents/Resources/glowbar"
 cp "$root/Resources/Info.plist" "$app/Contents/Info.plist"
 
-# App icon from assets/icon.svg
+# App icon from assets/icon.png, the transparent render of assets/icon.svg
+# (scripts/render-icon.sh)
 work="$(mktemp -d)"
-qlmanage -t -s 1024 -o "$work" "$root/assets/icon.svg" >/dev/null 2>&1
 iconset="$work/AppIcon.iconset"
 mkdir -p "$iconset"
 for size in 16 32 128 256 512; do
-  sips -z $size $size "$work/icon.svg.png" --out "$iconset/icon_${size}x${size}.png" >/dev/null
-  sips -z $((size * 2)) $((size * 2)) "$work/icon.svg.png" --out "$iconset/icon_${size}x${size}@2x.png" >/dev/null
+  sips -z $size $size "$root/assets/icon.png" --out "$iconset/icon_${size}x${size}.png" >/dev/null
+  sips -z $((size * 2)) $((size * 2)) "$root/assets/icon.png" --out "$iconset/icon_${size}x${size}@2x.png" >/dev/null
 done
 iconutil -c icns "$iconset" -o "$app/Contents/Resources/AppIcon.icns"
 rm -rf "$work"
