@@ -1,0 +1,409 @@
+/* Glowbar site. One stylesheet for every page: the landing page links it as "style.css",
+   a nested page (such as posts/<slug>/index.html) as "../../style.css".
+   Meaning never rides on color alone: links are underlined, statuses are spelled out. */
+
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --bg-soft: #f3f4f7;
+  --text: #16181d;
+  --muted: #474c58;
+  --border: #d5d8df;
+  --link: #0a4fc2;
+  --code-bg: #eef0f4;
+  --button-bg: #16181d;
+  --button-text: #ffffff;
+  --shadow: 0 10px 30px rgb(20 22 30 / 0.16);
+  --lightbar: linear-gradient(90deg, #ff3b30, #ff9500, #ffd60a, #34c759, #0a84ff, #bf5af2);
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --width: 68rem;
+  --measure: 44rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #101217;
+    --bg-soft: #1a1d24;
+    --text: #eef0f4;
+    --muted: #b9becb;
+    --border: #353a46;
+    --link: #9cc0ff;
+    --code-bg: #1f232b;
+    --button-bg: #eef0f4;
+    --button-text: #101217;
+    --shadow: 0 10px 30px rgb(0 0 0 / 0.5);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 1rem;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 17px/1.6 var(--font);
+  -webkit-text-size-adjust: 100%;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+a {
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 1px;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+a:focus-visible,
+.button:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 3px;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+  margin: 0 0 0.5em;
+}
+
+h1 {
+  font-size: clamp(2rem, 5vw, 3rem);
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  font-size: clamp(1.5rem, 3.5vw, 2rem);
+  margin-top: 2.5em;
+}
+
+h3 {
+  font-size: 1.15rem;
+  margin-top: 1.6em;
+}
+
+code {
+  font-family: var(--mono);
+  font-size: 0.9em;
+  background: var(--code-bg);
+  border-radius: 4px;
+  padding: 0.1em 0.3em;
+}
+
+pre {
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.9rem 1rem;
+  overflow-x: auto;
+  line-height: 1.5;
+}
+
+pre code {
+  background: none;
+  padding: 0;
+  font-size: 0.85rem;
+}
+
+.wrap {
+  max-width: var(--width);
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.skip {
+  position: absolute;
+  left: -999px;
+}
+
+.skip:focus {
+  left: 1rem;
+  top: 1rem;
+  background: var(--bg);
+  padding: 0.5rem 1rem;
+  z-index: 10;
+}
+
+/* Header and footer: shared by every page. */
+
+.site-header {
+  border-bottom: 1px solid var(--border);
+}
+
+.header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--text);
+  font-weight: 700;
+  font-size: 1.25rem;
+  text-decoration: none;
+}
+
+.site-header nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.1rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.site-header nav a {
+  color: var(--text);
+}
+
+/* Decorative only: the monitor's light bar. */
+.lightbar {
+  height: 4px;
+  background: var(--lightbar);
+}
+
+.site-footer {
+  margin-top: 4rem;
+  padding: 2rem 0 3rem;
+  border-top: 1px solid var(--border);
+  background: var(--bg-soft);
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.site-footer p {
+  max-width: var(--measure);
+}
+
+/* Landing page */
+
+.hero {
+  padding: 3rem 0 1rem;
+}
+
+.hero-grid {
+  display: grid;
+  gap: 2.5rem;
+  align-items: center;
+}
+
+@media (min-width: 860px) {
+  .hero-grid {
+    grid-template-columns: 1fr 30rem;
+  }
+}
+
+.lead {
+  font-size: 1.2rem;
+  color: var(--muted);
+  max-width: 36rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1.75rem 0 1rem;
+}
+
+.button {
+  display: inline-block;
+  padding: 0.7rem 1.3rem;
+  border: 2px solid var(--button-bg);
+  border-radius: 10px;
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.button.primary {
+  background: var(--button-bg);
+  color: var(--button-text);
+}
+
+.button:hover {
+  text-decoration: underline;
+}
+
+.meta {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.hero-shots {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  max-width: 30rem;
+  margin: 0 auto;
+}
+
+.hero-shots figure {
+  margin: 0;
+  text-align: center;
+}
+
+.hero-shots figure:last-child {
+  margin-top: 2rem;
+}
+
+.hero-shots img {
+  display: block;
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+
+.hero-shots figcaption {
+  margin-top: 0.6rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 1rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cards li {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.1rem 1.2rem;
+  background: var(--bg-soft);
+}
+
+.cards h3 {
+  margin-top: 0;
+}
+
+.cards p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.faq h3 {
+  margin-top: 1.4em;
+  margin-bottom: 0.3em;
+}
+
+.faq p {
+  margin-top: 0;
+}
+
+/* Prose: long-form text on any page, such as a section of the landing page or a post
+   (<article class="prose wrap">). */
+
+.prose > * {
+  max-width: var(--measure);
+}
+
+.prose > .table-scroll,
+.prose > pre,
+.prose > figure {
+  max-width: 100%;
+}
+
+.prose p,
+.prose li {
+  overflow-wrap: break-word;
+}
+
+.prose li + li {
+  margin-top: 0.4em;
+}
+
+.prose blockquote {
+  margin: 1.5em 0;
+  padding: 0.2em 0 0.2em 1.2em;
+  border-left: 4px solid var(--border);
+  color: var(--muted);
+}
+
+.prose figure {
+  margin: 2em 0;
+}
+
+.prose figcaption {
+  margin-top: 0.5em;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.prose hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 2.5em 0;
+}
+
+.prose .byline {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+article.prose > h1 {
+  margin-top: 1.5em;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.95rem;
+}
+
+th,
+td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+th {
+  border-bottom-width: 2px;
+}
+
+td:first-child {
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+@media (max-width: 520px) {
+  body {
+    font-size: 16px;
+  }
+
+  td:first-child {
+    white-space: normal;
+  }
+}

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<!-- Source of docs/images/social-preview.png (1280x640). Render it with
+     scripts/render-social-preview.sh after changing this file or the images it uses. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Glowbar social preview</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        width: 1280px;
+        height: 640px;
+        overflow: hidden;
+      }
+
+      body {
+        position: relative;
+        background: radial-gradient(circle at 25% 20%, #262a35 0%, #101217 65%);
+        color: #ffffff;
+        font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      }
+
+      .text {
+        position: absolute;
+        left: 88px;
+        top: 96px;
+        width: 700px;
+      }
+
+      .name {
+        display: flex;
+        align-items: center;
+        gap: 28px;
+        font-size: 104px;
+        font-weight: 800;
+        letter-spacing: -2px;
+        line-height: 1;
+      }
+
+      /* icon.svg has transparent padding around the rounded square; the negative margin
+         cancels it so the square lines up with the text. */
+      .name img {
+        width: 160px;
+        height: 160px;
+        margin: -16px -12px -16px -16px;
+      }
+
+      .tagline {
+        margin: 52px 0 0;
+        font-size: 50px;
+        font-weight: 700;
+        line-height: 1.15;
+      }
+
+      .sub {
+        margin: 28px 0 0;
+        font-size: 28px;
+        line-height: 1.35;
+        color: #c9cdd8;
+      }
+
+      .panel {
+        position: absolute;
+        right: 92px;
+        top: 44px;
+        width: 333px;
+        border-radius: 18px;
+        box-shadow: 0 24px 60px rgb(0 0 0 / 0.6);
+      }
+
+      /* Decorative only: the monitor's light bar. */
+      .lightbar {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 14px;
+        background: linear-gradient(90deg, #ff3b30, #ff9500, #ffd60a, #34c759, #0a84ff, #bf5af2);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="text">
+      <div class="name"><img src="icon.svg" alt="">Glowbar</div>
+      <p class="tagline">Control AORUS monitor RGB lighting on macOS</p>
+      <p class="sub">Free, open-source menu bar app for the LED light bar. Homebrew, CLI and Home Assistant.</p>
+    </div>
+    <img class="panel" src="../docs/images/panel-dark.png" alt="">
+    <div class="lightbar"></div>
+  </body>
+</html>

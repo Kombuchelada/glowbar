@@ -17,9 +17,10 @@
 </p>
 
 GIGABYTE doesn't make a Mac version of GIGABYTE Control Center (GCC), RGB Fusion or OSD
-Sidekick, so on a Mac there's no way to change the LED lighting on an AORUS FO32U2P or a
-similar AORUS FO-series OLED monitor. Glowbar talks to the monitor's lighting controller
-directly over USB.
+Sidekick, so on a Mac there's no way to change or turn off the monitor LED lights on an AORUS
+FO32U2P or a similar AORUS FO-series OLED monitor. Glowbar is an RGB Fusion and Control Center
+alternative for Mac that handles the lighting: it talks to the monitor's lighting controller
+directly over USB. More at [kombuchelada.github.io/glowbar](https://kombuchelada.github.io/glowbar/).
 
 ## Features
 
@@ -41,6 +42,8 @@ directly over USB.
 | Monitor | Status |
 | --- | --- |
 | AORUS FO32U2P | ✅ Tested: all 16 effects work |
+| AORUS FO32U2 | Untested. Its user manual, shared with the FO32U2P, lists the same light bar settings |
+| AORUS FO27Q3 | Untested. Its user manual, shared with the FO32U2P, lists the same light bar settings |
 | Other AORUS FO-series monitors | Probably. Glowbar checks the monitor's firmware and only sends commands if it uses the FO-series command set |
 | AORUS monitors with older lighting firmware | ❌ Not yet. They use a different command set; Glowbar detects this and sends nothing |
 
@@ -146,6 +149,10 @@ that pin every report's bytes.
 
 **Does GIGABYTE Control Center work on macOS?**
 No. GCC, RGB Fusion and OSD Sidekick are Windows-only. Glowbar covers monitor lighting on Mac.
+
+**How do I turn off the LED lights on my monitor from a Mac?**
+Pick **Off** in Glowbar's panel, or run `glowbar set off`. Glowbar remembers it and sends it
+again whenever the monitor reconnects, so the light bar stays off.
 
 **Can it change brightness, input, or other OSD settings?**
 No, only the LED lighting. Picture settings go through a different interface (DDC/CI).
