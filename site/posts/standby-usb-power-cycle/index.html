@@ -144,8 +144,8 @@
         </ul>
         <p>
           One more measurement mattered. The controller's HID interface, the part Glowbar talks
-          to, appears within 100 ms of the USB device. So once Glowbar reacts to a
-          reconnect, any blink that's left is the controller's own boot time, not app latency.
+          to, appears within 100 ms of the USB device. So once Glowbar
+          reacts to a reconnect, any blink that's left is the controller's own boot time, not app latency.
         </p>
 
         <h2 id="cycle">What the monitor does in standby</h2>
@@ -225,10 +225,10 @@
         <h2 id="bug">The bug in the app</h2>
         <p>
           Glowbar already handled one kind of reconnect: if you changed the effect while the
-          monitor was unplugged, it sent the new settings when the monitor came back. But it only
-          sent settings that had changed while the monitor was disconnected. Overnight nothing changed. The setting was
-          Off before each power cut and Off after it, so Glowbar had nothing to send, and the
-          controller showed its factory effect until the next cut.
+          monitor was unplugged, it sent the new settings when the monitor came back. If nothing
+          had changed, it sent nothing. Overnight nothing changed: the setting was Off before each
+          power cut and Off after it, so Glowbar had nothing to send, and the controller showed
+          its factory effect until the next cut.
         </p>
         <p>
           The fix (<a href="https://github.com/Kombuchelada/glowbar/pull/5">#5</a>) drops the
