@@ -52,7 +52,7 @@ final class TestClock: Clock, @unchecked Sendable {
 
     /// Moves time forward, waking each sleeper whose deadline is reached and letting it run
     /// before waking the next, so work scheduled by a woken task sees the right time.
-    func advance(by duration: Duration) async {
+    func advance(by duration: Duration, isolation: isolated (any Actor)? = #isolation) async {
         let target = lock.withLock { current.advanced(by: duration) }
         await settle()
         while true {
@@ -76,7 +76,9 @@ final class TestClock: Clock, @unchecked Sendable {
     }
 
     /// Gives tasks that are ready to run (including main-actor work) a chance to finish.
-    func settle() async {
+    /// Yields on the caller's actor: yielding from the global pool would race the caller's
+    /// actor instead of queueing behind its pending work.
+    func settle(isolation: isolated (any Actor)? = #isolation) async {
         for _ in 0..<50 { await Task.yield() }
     }
 }
