@@ -166,7 +166,12 @@ the monitor's firmware.
 ```sh
 swift build
 swift test
+./scripts/coverage.sh   # runs the tests with coverage and prints line coverage per file
 ```
+
+`scripts/coverage.sh` uses `llvm-cov` from the Xcode toolchain and counts every file in
+`Sources/`, including the app and the CLI. CI runs the same script and shows its report in
+the job summary.
 
 | Path | What it is |
 | --- | --- |
