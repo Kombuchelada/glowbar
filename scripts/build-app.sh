@@ -30,20 +30,23 @@ for flag in "$@"; do
       ;;
   esac
 done
-# notarytool credentials: a keychain profile, or an App Store Connect API key.
+# notarytool credentials, read only with --notarize: a keychain profile, or an App Store
+# Connect API key.
 notary=()
-if [[ -n "${NOTARY_PROFILE:-}" ]]; then
-  notary=(--keychain-profile "$NOTARY_PROFILE")
-elif [[ -n "${NOTARY_KEY:-}${NOTARY_KEY_ID:-}${NOTARY_ISSUER:-}" ]]; then
-  if [[ -z "${NOTARY_KEY:-}" || -z "${NOTARY_KEY_ID:-}" || -z "${NOTARY_ISSUER:-}" ]]; then
-    echo "An API key needs all of NOTARY_KEY, NOTARY_KEY_ID and NOTARY_ISSUER" >&2
+if $notarize; then
+  if [[ -n "${NOTARY_PROFILE:-}" ]]; then
+    notary=(--keychain-profile "$NOTARY_PROFILE")
+  elif [[ -n "${NOTARY_KEY:-}${NOTARY_KEY_ID:-}${NOTARY_ISSUER:-}" ]]; then
+    if [[ -z "${NOTARY_KEY:-}" || -z "${NOTARY_KEY_ID:-}" || -z "${NOTARY_ISSUER:-}" ]]; then
+      echo "An API key needs all of NOTARY_KEY, NOTARY_KEY_ID and NOTARY_ISSUER" >&2
+      exit 2
+    fi
+    notary=(--key "$NOTARY_KEY" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER")
+  fi
+  if [[ -z "${SIGN_IDENTITY:-}" || ${#notary} -eq 0 ]]; then
+    echo "--notarize needs SIGN_IDENTITY, and NOTARY_PROFILE or NOTARY_KEY, NOTARY_KEY_ID and NOTARY_ISSUER" >&2
     exit 2
   fi
-  notary=(--key "$NOTARY_KEY" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER")
-fi
-if $notarize && [[ -z "${SIGN_IDENTITY:-}" || ${#notary} -eq 0 ]]; then
-  echo "--notarize needs SIGN_IDENTITY, and NOTARY_PROFILE or NOTARY_KEY, NOTARY_KEY_ID and NOTARY_ISSUER" >&2
-  exit 2
 fi
 if $pkg && [[ -z "${INSTALLER_IDENTITY:-}" ]]; then
   echo "--pkg needs INSTALLER_IDENTITY" >&2
