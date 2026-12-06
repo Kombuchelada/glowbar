@@ -16,8 +16,9 @@ plugged in while tests run, and a test must never change its lighting.
   (effect, color, speed, brightness) into report bytes, and `ControllerInfo` parses the
   controller's info reply. It imports Foundation only.
 - **`MonitorLighting.swift`** holds the transport: `LightingControllerBrowser` finds controllers
-  with `IOHIDManager` and tracks hot-plug, and `LightingController` opens one and sends
-  reports with `IOHIDDeviceSetReport`.
+  with `IOHIDManager` and tracks hot-plug, and `HIDLightingController` opens one and sends
+  reports with `IOHIDDeviceSetReport`. Both sit behind small protocols (`LightingControllerSource`,
+  `LightingController`), so tests drive the logic above them with fakes (#19).
 - The app and the CLI share both through the `GlowbarKit` library, so they send exactly the
   same bytes.
 - `ReportBuilderTests` pins the bytes of every effect report and of the session reports.

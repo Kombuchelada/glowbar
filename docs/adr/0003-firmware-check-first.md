@@ -12,7 +12,7 @@ people's monitors.
 
 ## Decision
 
-- `LightingController.apply` starts each session with the read-only info query (`CC 60`, then
+- `HIDLightingController.apply` starts each session with the read-only info query (`CC 60`, then
   GetFeature) and parses the reply into `ControllerInfo`.
 - It goes on only when `ControllerInfo.isFOSeries` is true (`fw[2] == 4 || fw[0] == 1`, as
   [PROTOCOL.md](../PROTOCOL.md) says). Otherwise it throws `unsupportedFirmware`, and the panel

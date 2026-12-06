@@ -23,7 +23,8 @@ the host has to send it again.
 ## Decision
 
 - On every connect (at launch, when the cable is plugged in, and at every standby power
-  cycle), `AppModel` sends the saved settings.
+  cycle), `LightingSession` sends the saved settings (it was in `AppModel` until #19 moved it
+  into `GlowbarKit` with tests).
 - If the controller doesn't answer, it tries up to 4 more times, 250 ms apart, and stops if
   the controller has gone or changed.
 - Settings are saved on every change, so a change made while the monitor is unplugged, from

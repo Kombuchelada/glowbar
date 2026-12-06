@@ -24,8 +24,8 @@ jobs:
       - uses: actions/checkout@v7
       - name: Build
         run: swift build
-      - name: Test
-        run: swift test
+      - name: Test with coverage
+        run: ./scripts/coverage.sh
 
   format:
     name: Format and lint (swift format)

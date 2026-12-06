@@ -188,7 +188,12 @@ with real issues and PRs, and [docs/adr](docs/adr/README.md) records the design 
 ```sh
 swift build
 swift test
+./scripts/coverage.sh   # runs the tests with coverage and prints line coverage per file
 ```
+
+`scripts/coverage.sh` uses `llvm-cov` from the Xcode toolchain and counts every file in
+`Sources/`, including the app and the CLI. CI runs the same script and shows its report in
+the job summary.
 
 CI also checks formatting, the workflows and the app bundle. To run the same checks locally
 (`brew install actionlint` first):
@@ -204,10 +209,10 @@ actionlint                    # GitHub Actions workflows
 
 | Path | What it is |
 | --- | --- |
-| `Sources/GlowbarKit` | Protocol encoder (`LightingProtocol.swift`), IOKit HID transport (`MonitorLighting.swift`), and the Home Assistant MQTT bridge (`HomeAssistant.swift`, `MQTTClient.swift`, `MQTTPacket.swift`) |
-| `Sources/GlowbarApp` | SwiftUI menu bar app |
+| `Sources/GlowbarKit` | Protocol encoder (`LightingProtocol.swift`), IOKit HID transport (`MonitorLighting.swift`), saved settings with restore, retry and debounce (`LightingSession.swift`), and the Home Assistant MQTT bridge (`HomeAssistantBridge.swift`, `HomeAssistant.swift`, `MQTTClient.swift`, `MQTTConnection.swift`, `MQTTPacket.swift`) |
+| `Sources/GlowbarApp` | SwiftUI menu bar app, plus the keychain and sleep/wake glue for the bridge |
 | `Sources/glowbar` | CLI |
-| `Tests/GlowbarKitTests` | Byte-level tests for every report, MQTT packets and Home Assistant messages |
+| `Tests/GlowbarKitTests` | Byte-level tests for every report, MQTT packets and Home Assistant messages; the lighting session, MQTT client and bridge run against fake controllers, connections and a test clock (`Support/`) |
 
 ### Releases
 
