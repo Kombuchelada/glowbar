@@ -56,10 +56,26 @@ jobs:
         run: '"$RUNNER_TEMP/actionlint" -color'
 
   package:
-    name: Package (universal, ad-hoc signed)
-    runs-on: macos-15
+    name: Package (universal, ad-hoc signed, ${{ matrix.toolchain }})
+    # Both toolchains: Swift 6.4's build engine changed where per-triple products land,
+    # which once broke build-app.sh there while macos-15's older Swift still worked.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - toolchain: macos-15's default Xcode
+            runner: macos-15
+          - toolchain: Xcode 27.2
+            runner: xcode-27
+            developer-dir: /Applications/Xcode_27.2.app/Contents/Developer
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v7
+      - name: Select Xcode
+        if: matrix.developer-dir
+        run: echo "DEVELOPER_DIR=${{ matrix.developer-dir }}" >> "$GITHUB_ENV"
+      - name: Swift version
+        run: swift --version
       - name: Build Glowbar.app with no signing identity
         run: scripts/build-app.sh
       - name: Check the bundle
