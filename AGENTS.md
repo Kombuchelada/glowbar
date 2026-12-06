@@ -11,7 +11,12 @@ it gains a job, run that too.
 ```sh
 swift build
 swift test
+./scripts/lint.sh             # swift format lint --strict; --fix reformats in place
+actionlint                    # GitHub Actions workflows (brew install actionlint)
+./scripts/build-app.sh && ./scripts/check-app.sh --adhoc build/Glowbar.app
 ```
+
+`build-app.sh` without `--install` only builds; it never launches the app.
 
 ## The monitor belongs to the maintainer
 
