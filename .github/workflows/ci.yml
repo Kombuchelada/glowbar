@@ -5,12 +5,82 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
+env:
+  # The Xcode that the format job and the xcode-27 package job select, matching local
+  # development: Xcode 27.2, whose `swift format --version` is 6.4.4. swift format's output
+  # changes between toolchain releases, so when you move to a newer Xcode locally, change this
+  # and reformat (scripts/lint.sh --fix) in the same PR. A new major version also needs its
+  # runner image in both jobs (and in .github/actionlint.yaml).
+  XCODE_27_DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+
 jobs:
   build-and-test:
+    name: Build and test
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build
         run: swift build
       - name: Test
         run: swift test
+
+  format:
+    name: Format and lint (swift format)
+    # Uses the same formatter as local development (XCODE_27_DEVELOPER_DIR above). macos-15
+    # only goes up to Xcode 26.3, so it runs on the xcode-27 image instead.
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v7
+      - name: Select Xcode
+        run: echo "DEVELOPER_DIR=$XCODE_27_DEVELOPER_DIR" >> "$GITHUB_ENV"
+      - name: Formatter version
+        run: swift format --version
+      - name: swift format lint --strict
+        run: scripts/lint.sh
+
+  actionlint:
+    name: Workflow lint (actionlint)
+    runs-on: ubuntu-24.04
+    env:
+      # A pinned release, checked against the checksum published with it.
+      ACTIONLINT_VERSION: 1.7.12
+      ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install actionlint ${{ env.ACTIONLINT_VERSION }}
+        run: |
+          archive="$RUNNER_TEMP/actionlint.tar.gz"
+          curl -fsSL -o "$archive" \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "$ACTIONLINT_SHA256  $archive" | sha256sum --check --strict
+          tar -xzf "$archive" -C "$RUNNER_TEMP" actionlint
+      - name: actionlint
+        run: '"$RUNNER_TEMP/actionlint" -color'
+
+  package:
+    name: Package (universal, ad-hoc signed, ${{ matrix.toolchain }})
+    # Both toolchains: Swift 6.4's build engine changed where per-triple products land,
+    # which once broke build-app.sh there while macos-15's older Swift still worked.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - toolchain: macos-15's default Xcode
+            runner: macos-15
+          - toolchain: Xcode 27
+            runner: xcode-27
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Select Xcode
+        if: matrix.runner == 'xcode-27'
+        run: echo "DEVELOPER_DIR=$XCODE_27_DEVELOPER_DIR" >> "$GITHUB_ENV"
+      - name: Swift version
+        run: swift --version
+      - name: Build Glowbar.app with no signing identity
+        run: scripts/build-app.sh
+      - name: Check the bundle
+        run: scripts/check-app.sh --adhoc build/Glowbar.app

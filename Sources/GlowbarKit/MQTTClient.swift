@@ -90,9 +90,11 @@ public final class MQTTClient {
         pathMonitor = nil
         retryTask?.cancel()
         if let connection, state == .connected, let farewell {
-            connection.send(content: Data(MQTTPacket.publish(farewell)), completion: .contentProcessed { _ in
-                connection.cancel()
-            })
+            connection.send(
+                content: Data(MQTTPacket.publish(farewell)),
+                completion: .contentProcessed { _ in
+                    connection.cancel()
+                })
         } else {
             connection?.cancel()
         }
@@ -139,9 +141,10 @@ public final class MQTTClient {
         switch newState {
         case .ready:
             let c = configuration
-            send(MQTTPacket.connect(
-                clientID: c.clientID, username: c.username, password: c.password, will: c.will, keepAlive: c.keepAlive
-            ))
+            send(
+                MQTTPacket.connect(
+                    clientID: c.clientID, username: c.username, password: c.password, will: c.will, keepAlive: c.keepAlive
+                ))
             receive(on: connection)
         case let .waiting(error), let .failed(error):
             retry(Self.describe(error))

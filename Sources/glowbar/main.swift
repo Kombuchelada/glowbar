@@ -2,13 +2,13 @@ import GlowbarKit
 import Foundation
 
 let usage = """
-Usage:
-  glowbar list                        Find lighting controllers (no USB traffic)
-  glowbar info                        Query controller identity (read-only)
-  glowbar set <effect> [options]      Apply an effect
-      --color RRGGBB   --speed 1-6   --brightness 1-10
-  glowbar effects                     List effect names
-"""
+    Usage:
+      glowbar list                        Find lighting controllers (no USB traffic)
+      glowbar info                        Query controller identity (read-only)
+      glowbar set <effect> [options]      Apply an effect
+          --color RRGGBB   --speed 1-6   --brightness 1-10
+      glowbar effects                     List effect names
+    """
 
 func fail(_ message: String) -> Never {
     FileHandle.standardError.write(Data((message + "\n").utf8))
