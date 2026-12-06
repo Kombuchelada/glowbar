@@ -357,6 +357,7 @@ pre code {
 }
 
 .prose figcaption {
+  max-width: var(--measure);
   margin-top: 0.5em;
   color: var(--muted);
   font-size: 0.9rem;
@@ -412,4 +413,45 @@ td:first-child {
   td:first-child {
     white-space: normal;
   }
+}
+
+/* Diagrams: inline SVG drawn with the page's text colors, so they follow light and dark.
+   On and off are told apart by fill (solid or empty), never by hue. */
+
+.timeline {
+  display: block;
+  width: 100%;
+  max-width: 36rem;
+  height: auto;
+  font-family: var(--font);
+  font-size: 19px;
+}
+
+.timeline .tl-label {
+  fill: var(--text);
+  font-weight: 600;
+}
+
+.timeline .tl-note {
+  fill: var(--muted);
+  font-size: 17px;
+}
+
+.timeline .tl-track {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.5;
+}
+
+.timeline .tl-on {
+  fill: var(--text);
+}
+
+.timeline .tl-guide {
+  stroke: var(--muted);
+  stroke-dasharray: 4 4;
+}
+
+.timeline .tl-axis {
+  stroke: var(--muted);
 }
