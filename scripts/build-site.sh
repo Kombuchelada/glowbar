@@ -6,6 +6,7 @@
 # Any other out-dir must be empty or not exist yet. The Pages workflow runs this and deploys
 # the result. To preview it locally:
 #   python3 -m http.server --bind 127.0.0.1 8000 --directory build/site
+# Bash rather than zsh like the other scripts, because the Pages workflow runs it on Ubuntu.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
