@@ -55,6 +55,8 @@ arrays from small typed pieces, like `foHeader` in `ReportBuilderTests.swift`.
   `Co-Authored-By:` trailer for the agent.
 - A PR body says what changed, how it was tested (with evidence), and what couldn't be tested
   without the monitor. It ends with `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
-- The version lives in `Resources/Info.plist` (`CFBundleShortVersionString` and
-  `CFBundleVersion`). Releases need the maintainer's signing certificates: the steps are in
-  the README's Releases section.
+- A user-visible change adds a line under `## [Unreleased]` in `CHANGELOG.md`; each release's
+  notes come from its section there.
+- Releasing: follow `docs/RELEASING.md` (version bump, changelog section, then a `v<version>`
+  tag). The tag publishes a signed, notarized release, so push one only when the maintainer
+  asks.
