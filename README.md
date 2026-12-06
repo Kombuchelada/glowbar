@@ -152,6 +152,9 @@ describes the commands and every effect's parameters.
 The protocol encoder is a small, dependency-free Swift library (`GlowbarKit`) with tests
 that pin every report's bytes.
 
+Why Glowbar sends your settings again on every reconnect, even when nothing changed:
+[The monitor that turned its lights back on every 30 seconds](https://kombuchelada.github.io/glowbar/posts/standby-usb-power-cycle/).
+
 ## FAQ
 
 **Does GIGABYTE Control Center work on macOS?**
