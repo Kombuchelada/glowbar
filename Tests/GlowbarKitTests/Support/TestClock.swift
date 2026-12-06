@@ -24,9 +24,6 @@ final class TestClock: Clock, @unchecked Sendable {
     var now: Instant { lock.withLock { current } }
     var minimumResolution: Duration { .zero }
 
-    /// How many tasks are currently sleeping on this clock.
-    var sleeperCount: Int { lock.withLock { sleepers.count } }
-
     func sleep(until deadline: Instant, tolerance: Duration? = nil) async throws {
         let id = UUID()
         try await withTaskCancellationHandler {

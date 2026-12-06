@@ -117,7 +117,7 @@ private let pingResp = MQTTPacket.packet(MQTTPacket.typePingResp << 4, [])
 
     await harness.clock.advance(by: .seconds(20))
     #expect(harness.client.state == .connected)
-    #expect(harness.latest.sent.last == MQTTPacket.pingReq)
+    #expect(harness.latest.sent.filter { $0 == MQTTPacket.pingReq }.count == 2)
 
     await harness.clock.advance(by: .seconds(20))
     #expect(harness.client.state == .retrying(reason: "The broker stopped responding"))

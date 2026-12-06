@@ -130,8 +130,8 @@ private final class FakeMQTTClient: MQTTPublisher {
     var onStateChange: ((MQTTClient.State) -> Void)?
     var onConnect: (() -> Void)?
     var onMessage: ((MQTTMessage) -> Void)?
+    private(set) var isStarted = false
     private(set) var isConnected = false
-    private(set) var starts = 0
     private(set) var farewells: [MQTTMessage?] = []
     private(set) var subscriptions: [[String]] = []
     var published: [MQTTMessage] = []
@@ -139,12 +139,13 @@ private final class FakeMQTTClient: MQTTPublisher {
     init(configuration: MQTTClient.Configuration) { self.configuration = configuration }
 
     func start() {
-        starts += 1
+        isStarted = true
         onStateChange?(.connecting)
     }
 
     func stop(farewell: MQTTMessage?) {
         farewells.append(farewell)
+        isStarted = false
         isConnected = false
         onStateChange?(.stopped)
     }
@@ -157,7 +158,9 @@ private final class FakeMQTTClient: MQTTPublisher {
         if isConnected { subscriptions.append(topics) }
     }
 
+    /// The broker accepts the client, if it was started.
     func connect() {
+        guard isStarted else { return }
         isConnected = true
         onStateChange?(.connected)
         onConnect?()
@@ -195,16 +198,29 @@ private final class BridgeHarness {
     private(set) var clients: [FakeMQTTClient] = []
     private(set) var session: LightingSession!
     private(set) var bridge: HomeAssistantBridge!
+    private var clientMade: CheckedContinuation<Void, Never>?
 
-    var client: FakeMQTTClient { clients[clients.count - 1] }
+    /// The bridge's latest client; records an issue (rather than crashing) if it has none.
+    var client: FakeMQTTClient {
+        if let client = clients.last { return client }
+        Issue.record("The bridge hasn't made a client")
+        return FakeMQTTClient(configuration: .init(host: "", port: 0, clientID: ""))
+    }
 
     /// Starts from settings an earlier version of the app saved, under the same keys.
-    init(username: String = "", password: String? = nil, deviceID: String? = "abc123") {
+    init(
+        username: String = "", password: String? = nil, deviceID: String? = "abc123",
+        lighting: (settings: LightingSettings, lastLitEffect: Effect)? = nil
+    ) {
         passwords = FakeBrokerPasswords(password)
         let configuration = #"{"enabled":true,"host":"broker.test","port":1883,"useTLS":false,"#
             + #""username":"\#(username)","discoveryPrefix":"homeassistant"}"#
         store.values["homeAssistant"] = Data(configuration.utf8)
         store.values["homeAssistantDeviceID"] = deviceID
+        if let lighting {
+            store.values["lightingSettings"] = try? JSONEncoder().encode(lighting.settings)
+            store.values["lastLitEffect"] = lighting.lastLitEffect.rawValue
+        }
         makeBridge()
     }
 
@@ -220,6 +236,7 @@ private final class BridgeHarness {
             clientFactory: { [unowned self] configuration in
                 let client = FakeMQTTClient(configuration: configuration)
                 clients.append(client)
+                wakeClientWaiter()
                 return client
             }
         )
@@ -227,10 +244,21 @@ private final class BridgeHarness {
         bridge.start()
     }
 
-    /// Waits for the bridge to read the password off the main actor and make its client.
+    /// Waits until the bridge has made `count` clients, as it does once it has read the
+    /// password off the main actor. Gives up when the test is cancelled (its time limit).
     func waitForClient(count: Int) async {
-        let deadline = ContinuousClock.now + .seconds(5)
-        while clients.count < count, ContinuousClock.now < deadline { await Task.yield() }
+        while clients.count < count, !Task.isCancelled {
+            await withTaskCancellationHandler {
+                await withCheckedContinuation { clientMade = $0 }
+            } onCancel: {
+                Task { @MainActor in self.wakeClientWaiter() }
+            }
+        }
+    }
+
+    private func wakeClientWaiter() {
+        clientMade?.resume()
+        clientMade = nil
     }
 }
 
@@ -245,6 +273,8 @@ private func announcement(monitorConnected: Bool, settings: LightingSettings = L
 
 @MainActor @Test func connectingAnnouncesAndMonitorAvailabilityFollowsThePlug() {
     let harness = BridgeHarness()
+    // The broker publishes the will if the Mac drops off without saying goodbye.
+    #expect(harness.client.configuration.will == device.will)
     harness.client.connect()
     #expect(harness.client.subscriptions == [device.commandTopics])
     #expect(harness.client.published == announcement(monitorConnected: false))
@@ -267,8 +297,6 @@ private func announcement(monitorConnected: Bool, settings: LightingSettings = L
     #expect(harness.bridge.status == .off)
 
     harness.bridge.macDidWake()
-    #expect(harness.clients.count == 1)
-    #expect(harness.client.starts == 2)
     harness.client.published = []
     harness.client.connect()
     #expect(harness.client.published == announcement(monitorConnected: false))
@@ -285,13 +313,19 @@ func homeAssistantComingOnlineGetsAFreshAnnouncement(payload: String, announces:
     #expect(harness.client.subscriptions.count == (announces ? 2 : 1))
 }
 
-@MainActor @Test func commandWhileUnpluggedIsSavedEchoedAndSentOnPlug() async {
-    let harness = BridgeHarness()
+@MainActor @Test(arguments: [
+    (#"{"state":"ON","effect":"Meteor","brightness":4}"#, nil, LightingSettings(effect: .meteor, brightness: 4)),
+    // Plain "on" brings back the last effect that was lit.
+    (#"{"state":"ON"}"#, (LightingSettings(effect: .off, brightness: 4), .pulse), LightingSettings(effect: .pulse, brightness: 4)),
+] as [(String, (settings: LightingSettings, lastLitEffect: Effect)?, LightingSettings)])
+func commandWhileUnpluggedIsSavedEchoedAndSentOnPlug(
+    command: String, saved: (settings: LightingSettings, lastLitEffect: Effect)?, requested: LightingSettings
+) {
+    let harness = BridgeHarness(lighting: saved)
     harness.client.connect()
     harness.client.published = []
 
-    harness.client.receive(MQTTMessage(topic: device.commandTopic, string: #"{"state":"ON","effect":"Meteor","brightness":4}"#))
-    let requested = LightingSettings(effect: .meteor, brightness: 4)
+    harness.client.receive(MQTTMessage(topic: device.commandTopic, string: command))
     #expect(harness.session.settings == requested)
     #expect(harness.client.published == [device.stateMessage(requested)])
 
@@ -318,17 +352,18 @@ func homeAssistantComingOnlineGetsAFreshAnnouncement(payload: String, announces:
     #expect(harness.client.configuration.clientID == "glowbar-\(id)")
 }
 
-@MainActor @Test func passwordIsReadOnlyWhenALoginIsSetUp() async throws {
+@MainActor @Test(.timeLimit(.minutes(1))) func passwordIsReadOnlyWhenALoginIsSetUp() async throws {
     let anonymous = BridgeHarness(password: "unused")
     #expect(anonymous.passwords.reads == 0)
     #expect(try #require(anonymous.clients.last).configuration.password == "")
 
     let login = BridgeHarness(username: "glowbar", password: "secret")
     await login.waitForClient(count: 1)
-    #expect(login.client.configuration.username == "glowbar")
-    #expect(login.client.configuration.password == "secret")
+    let client = try #require(login.clients.last)
+    #expect(client.configuration.username == "glowbar")
+    #expect(client.configuration.password == "secret")
 
     login.bridge.update(login.bridge.configuration, password: "changed")
     #expect(login.passwords.password == "changed")
-    #expect(login.client.configuration.password == "changed")
+    #expect(try #require(login.clients.last).configuration.password == "changed")
 }

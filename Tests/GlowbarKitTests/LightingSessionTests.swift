@@ -104,8 +104,11 @@ func restoreRetriesEvery250msUpTo4Times(failures: Int, attempts: Int) async {
 
     session.settings.effect = .pulse
     session.settings.effect = .off
+    session.settings.brightness = 3
 
     let (reloaded, _) = makeSession(store: store)
-    #expect(reloaded.settings == saved)
+    var changed = saved
+    changed.brightness = 3
+    #expect(reloaded.settings == changed)
     #expect(reloaded.lastLitEffect == .pulse)
 }
