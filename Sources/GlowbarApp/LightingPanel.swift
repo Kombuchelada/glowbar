@@ -126,6 +126,7 @@ private struct EffectTile: View {
                     .font(.system(size: 10, weight: .medium))
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
+                    .padding(.horizontal, 6)
             }
             .frame(maxWidth: .infinity, minHeight: 48)
             .foregroundStyle(isSelected ? Color.white : Color.primary)
@@ -150,6 +151,7 @@ private extension Effect {
     var shortName: String {
         switch self {
         case .doubleFlash: "2× Flash"
+        case .doubleMeteor: "2× Meteor"
         case .colorCycle: "Cycle"
         default: displayName
         }
