@@ -42,8 +42,9 @@ cp "$root/Resources/pkg/postinstall" "$work/scripts/postinstall"
 
 # Installer "relocates" bundles by default: if a copy with the same bundle ID exists
 # anywhere else (say, the build folder), it updates that copy instead of /Applications.
+# Newer pkgbuild versions leave the key out of the analysis, so set it rather than edit it.
 pkgbuild --analyze --root "$work/root" "$work/component.plist" >/dev/null
-/usr/libexec/PlistBuddy -c "Set :0:BundleIsRelocatable false" "$work/component.plist"
+plutil -replace 0.BundleIsRelocatable -bool NO "$work/component.plist"
 
 pkgbuild --root "$work/root" --component-plist "$work/component.plist" \
   --install-location /Applications --scripts "$work/scripts" \
