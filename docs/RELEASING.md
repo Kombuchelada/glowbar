@@ -43,7 +43,8 @@ Pushing a `v<version>` tag runs the [Release workflow](../.github/workflows/rele
 If the workflow fails before the "Publish the GitHub release" step, nothing has been published:
 fix the problem, then move the tag (`git push --delete origin v1.2.0`, `git tag -f v1.2.0`,
 `git push origin v1.2.0`). If only the Homebrew job failed, use **Re-run failed jobs**: the
-release is already up and isn't touched again.
+release is already up and isn't touched again. The re-run rebuilds the tap's `glowbar-<version>`
+branch from its `main` and reuses the pull request if one is open.
 
 ## Secrets
 

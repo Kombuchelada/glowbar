@@ -27,13 +27,13 @@ ask() {
 
 # ask_file <prompt>: prints the path typed (with ~ expanded), or nothing to skip.
 ask_file() {
-  local path
+  local file
   while true; do
-    path="$(ask "$1 (Return to skip)")"
-    [[ -z "$path" ]] && return 0
-    path="${~path}"
-    [[ -f "$path" ]] && { print -r -- "$path"; return 0; }
-    echo "  No file at $path" >&2
+    file="$(ask "$1 (Return to skip)")"
+    [[ -z "$file" ]] && return 0
+    file="${~file}"
+    [[ -f "$file" ]] && { print -r -- "$file"; return 0; }
+    echo "  No file at $file" >&2
   done
 }
 

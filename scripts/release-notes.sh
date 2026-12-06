@@ -27,7 +27,9 @@ print -r -- "$section"
 print -r -- "
 ## Install
 
-\`brew upgrade --cask glowbar\`, or download **Glowbar-$version.pkg** below, an installer that puts Glowbar in Applications, links the \`glowbar\` CLI into \`/usr/local/bin\` and starts the app. Or download the zip, unzip it and move Glowbar.app to Applications."
+Download **Glowbar-$version.pkg** below, an installer that puts Glowbar in Applications, links the \`glowbar\` CLI into \`/usr/local/bin\` and starts the app. Or download the zip, unzip it and move Glowbar.app to Applications.
+
+With Homebrew, \`brew upgrade --cask glowbar\` installs $version once the cask has been updated to it, which can be a little while after this release."
 
 if (( $# )); then
   print -r -- "
