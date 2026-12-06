@@ -103,9 +103,9 @@ became a spec, closed by its own PR. GitHub lists that PR on each issue.
 | Issue | What it asked for | PR |
 | --- | --- | --- |
 | [#9](https://github.com/Kombuchelada/glowbar/issues/9) | Test seams and behavior tests for reconnect, debounce, Home Assistant and MQTT | [#19](https://github.com/Kombuchelada/glowbar/pull/19) |
-| [#10](https://github.com/Kombuchelada/glowbar/issues/10) | Lint and format checks, a packaging check, and an automated release workflow | on the issue |
+| [#10](https://github.com/Kombuchelada/glowbar/issues/10) | Lint and format checks, a packaging check, and an automated release workflow | [#23](https://github.com/Kombuchelada/glowbar/pull/23) |
 | [#11](https://github.com/Kombuchelada/glowbar/issues/11) | The design records, this page, and AGENTS.md | [#21](https://github.com/Kombuchelada/glowbar/pull/21) |
-| [#12](https://github.com/Kombuchelada/glowbar/issues/12) | A project site on GitHub Pages, and README wording for search | on the issue |
+| [#12](https://github.com/Kombuchelada/glowbar/issues/12) | A project site on GitHub Pages, and README wording for search | [#22](https://github.com/Kombuchelada/glowbar/pull/22) |
 
 ## Why it works
 
