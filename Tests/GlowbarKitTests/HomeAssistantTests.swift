@@ -190,7 +190,7 @@ private final class FakeBrokerPasswords: BrokerPasswordStore, @unchecked Sendabl
 private final class BridgeHarness {
     let clock = TestClock()
     let monitor = FakeControllerSource()
-    let store = InMemoryLightingStore()
+    let store = InMemorySettingsStore()
     let passwords: FakeBrokerPasswords
     private(set) var clients: [FakeMQTTClient] = []
     private(set) var session: LightingSession!

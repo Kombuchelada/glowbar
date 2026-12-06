@@ -3,7 +3,7 @@ import Observation
 
 /// What the bridge needs from a broker connection. `MQTTClient` is the real one.
 @MainActor
-public protocol MQTTPublisher: AnyObject {
+protocol MQTTPublisher: AnyObject {
     var onStateChange: ((MQTTClient.State) -> Void)? { get set }
     var onConnect: (() -> Void)? { get set }
     var onMessage: ((MQTTMessage) -> Void)? { get set }
@@ -66,13 +66,13 @@ public final class HomeAssistantBridge {
     public private(set) var password = ""
 
     @ObservationIgnored private let session: LightingSession
-    @ObservationIgnored private let store: any LightingStore
+    @ObservationIgnored private let store: any SettingsStore
     @ObservationIgnored private let passwords: any BrokerPasswordStore
     @ObservationIgnored private let computerName: () -> String
     @ObservationIgnored private let softwareVersion: String?
     @ObservationIgnored private let makeClient: @MainActor (MQTTClient.Configuration) -> any MQTTPublisher
     @ObservationIgnored private var client: (any MQTTPublisher)?
-    @ObservationIgnored private var device: HomeAssistantDevice
+    @ObservationIgnored private lazy var device = makeDevice()
     @ObservationIgnored private var isAsleep = false
 
     @ObservationIgnored private static let configurationKey = "homeAssistant"
@@ -80,29 +80,35 @@ public final class HomeAssistantBridge {
 
     /// Mirrors `session`, taking over its `onConnectionChange` and `onSettingsSettled`.
     /// `computerName` names the device in Home Assistant ("Glowbar on …").
-    public init(
+    public convenience init(
         session: LightingSession,
-        store: any LightingStore,
+        store: any SettingsStore,
+        passwords: any BrokerPasswordStore,
+        computerName: @escaping () -> String,
+        softwareVersion: String?
+    ) {
+        self.init(
+            session: session, store: store, passwords: passwords, computerName: computerName,
+            softwareVersion: softwareVersion, clientFactory: { MQTTClient(configuration: $0) }
+        )
+    }
+
+    init(
+        session: LightingSession,
+        store: any SettingsStore,
         passwords: any BrokerPasswordStore,
         computerName: @escaping () -> String,
         softwareVersion: String?,
-        clientFactory: @escaping @MainActor (MQTTClient.Configuration) -> any MQTTPublisher = {
-            MQTTClient(configuration: $0)
-        }
+        clientFactory: @escaping @MainActor (MQTTClient.Configuration) -> any MQTTPublisher
     ) {
-        let configuration = store.data(forKey: Self.configurationKey)
+        configuration = store.data(forKey: Self.configurationKey)
             .flatMap { try? JSONDecoder().decode(Configuration.self, from: $0) } ?? Configuration()
-        self.configuration = configuration
         self.session = session
         self.store = store
         self.passwords = passwords
         self.computerName = computerName
         self.softwareVersion = softwareVersion
         makeClient = clientFactory
-        device = Self.makeDevice(
-            prefix: configuration.discoveryPrefix, store: store, computerName: computerName(),
-            softwareVersion: softwareVersion
-        )
         session.onConnectionChange = { [weak self] in self?.publishMonitorAvailability() }
         session.onSettingsSettled = { [weak self] in self?.publishState() }
     }
@@ -126,10 +132,7 @@ public final class HomeAssistantBridge {
         if let data = try? JSONEncoder().encode(configuration) {
             store.set(data, forKey: Self.configurationKey)
         }
-        device = Self.makeDevice(
-            prefix: configuration.discoveryPrefix, store: store, computerName: computerName(),
-            softwareVersion: softwareVersion
-        )
+        device = makeDevice()
         reconnect()
     }
 
@@ -214,20 +217,19 @@ public final class HomeAssistantBridge {
 
     // MARK: - Identity
 
-    private static func makeDevice(
-        prefix: String, store: any LightingStore, computerName: String, softwareVersion: String?
-    ) -> HomeAssistantDevice {
+    /// The device for the current configuration, with the ID saved on first use.
+    private func makeDevice() -> HomeAssistantDevice {
         let id: String
-        if let saved = store.string(forKey: deviceIDKey) {
+        if let saved = store.string(forKey: Self.deviceIDKey) {
             id = saved
         } else {
             id = String(UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(8)).lowercased()
-            store.set(id, forKey: deviceIDKey)
+            store.set(id, forKey: Self.deviceIDKey)
         }
-        let trimmedPrefix = prefix.trimmingCharacters(in: CharacterSet(charactersIn: "/ "))
+        let trimmedPrefix = configuration.discoveryPrefix.trimmingCharacters(in: CharacterSet(charactersIn: "/ "))
         return HomeAssistantDevice(
             id: id,
-            name: "Glowbar on \(computerName)",
+            name: "Glowbar on \(computerName())",
             discoveryPrefix: trimmedPrefix.isEmpty ? "homeassistant" : trimmedPrefix,
             softwareVersion: softwareVersion
         )

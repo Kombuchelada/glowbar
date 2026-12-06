@@ -15,8 +15,6 @@ final class AppModel {
     var controllerName: String? { session.controllerName }
     var firmware: String? { session.firmware }
     var isConnected: Bool { session.isConnected }
-    /// The effect to restore when something turns the light back on (Home Assistant's "on").
-    var lastLitEffect: Effect { session.lastLitEffect }
 
     @ObservationIgnored let homeAssistant: HomeAssistantBridge
     @ObservationIgnored private let session: LightingSession

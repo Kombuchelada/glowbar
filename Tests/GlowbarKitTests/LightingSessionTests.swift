@@ -6,7 +6,7 @@ private let purplePulse = LightingSettings(effect: .pulse, color: RGB(red: 0x80,
 
 @MainActor
 private func makeSession(
-    store: InMemoryLightingStore = InMemoryLightingStore(), clock: TestClock = TestClock()
+    store: InMemorySettingsStore = InMemorySettingsStore(), clock: TestClock = TestClock()
 ) -> (LightingSession, FakeControllerSource) {
     let source = FakeControllerSource()
     let session = LightingSession(source: source, store: store, clock: clock)
@@ -93,7 +93,7 @@ func restoreRetriesEvery250msUpTo4Times(failures: Int, attempts: Int) async {
 
 @MainActor @Test func settingsPersistAndTheLastLitEffectIsRemembered() {
     // Saved by an earlier version of the app under the same keys.
-    let store = InMemoryLightingStore()
+    let store = InMemorySettingsStore()
     store.values["lightingSettings"] = Data(#"{"effect":"off","color":{"red":0,"green":128,"blue":255},"speed":5,"brightness":7}"#.utf8)
     store.values["lastLitEffect"] = "meteor"
     let saved = LightingSettings(effect: .off, color: RGB(red: 0, green: 0x80, blue: 0xFF), speed: 5, brightness: 7)

@@ -41,7 +41,7 @@ final class FakeControllerSource: LightingControllerSource {
 }
 
 /// Keeps saved values in memory so tests leave nothing in the user's defaults.
-final class InMemoryLightingStore: LightingStore {
+final class InMemorySettingsStore: SettingsStore {
     var values: [String: Any] = [:]
 
     func data(forKey key: String) -> Data? { values[key] as? Data }

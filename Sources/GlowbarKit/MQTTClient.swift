@@ -1,5 +1,4 @@
 import Foundation
-import Network
 
 /// A small MQTT 3.1.1 client that keeps one broker connection alive.
 ///
@@ -69,13 +68,21 @@ public final class MQTTClient {
     private static let maxRetryDelay: Duration = .seconds(60)
     private static let connectTimeout: Duration = .seconds(10)
 
-    /// By default connects through Network.framework, watches the system's network path,
-    /// and waits in real time.
-    public init(
+    /// Connects through Network.framework, watches the system's network path, and waits in real time.
+    public convenience init(configuration: Configuration) {
+        self.init(
+            configuration: configuration,
+            connectionFactory: NWMQTTConnection.init,
+            pathMonitorFactory: NWNetworkPathMonitor.init,
+            clock: ContinuousClock()
+        )
+    }
+
+    init(
         configuration: Configuration,
-        connectionFactory: @escaping @MainActor (Configuration) -> any MQTTConnection = NWMQTTConnection.init,
-        pathMonitorFactory: @escaping @MainActor () -> any NetworkPathMonitor = NWNetworkPathMonitor.init,
-        clock: any Clock<Duration> = ContinuousClock()
+        connectionFactory: @escaping @MainActor (Configuration) -> any MQTTConnection,
+        pathMonitorFactory: @escaping @MainActor () -> any NetworkPathMonitor,
+        clock: any Clock<Duration>
     ) {
         self.configuration = configuration
         self.makeConnection = connectionFactory
@@ -252,124 +259,5 @@ public final class MQTTClient {
         case 4, 5: "The broker rejected the username or password"
         default: "The broker refused the connection (code \(code))"
         }
-    }
-}
-
-// MARK: - Connection and network seams
-
-/// What a broker connection reports to `MQTTClient`, always on the main actor.
-public enum MQTTConnectionEvent: Equatable, Sendable {
-    /// The transport is up; the client sends CONNECT next.
-    case ready
-    case received([UInt8])
-    /// The connection can't go on; the client drops it and retries, showing `reason`.
-    case failed(reason: String)
-}
-
-/// A byte stream to the broker. `MQTTClient` makes a new one for each attempt.
-@MainActor
-public protocol MQTTConnection: AnyObject {
-    /// Set by the client before `start()`; cleared when it drops the connection.
-    var eventHandler: ((MQTTConnectionEvent) -> Void)? { get set }
-    func start()
-    /// Calls `completion` once the bytes have been handed to the network.
-    func send(_ bytes: [UInt8], completion: (@MainActor () -> Void)?)
-    func cancel()
-}
-
-/// Reports whether the network is usable. `MQTTClient` makes a new one each time it starts.
-@MainActor
-public protocol NetworkPathMonitor: AnyObject {
-    /// Calls `onChange` with the current state, then on every change, until `cancel()`.
-    func start(onChange: @escaping @MainActor (_ isSatisfied: Bool) -> Void)
-    func cancel()
-}
-
-/// A TCP or TLS connection through Network.framework.
-public final class NWMQTTConnection: MQTTConnection {
-    public var eventHandler: ((MQTTConnectionEvent) -> Void)?
-    private let connection: NWConnection
-
-    public init(configuration: MQTTClient.Configuration) {
-        let parameters: NWParameters = configuration.useTLS ? .tls : .tcp
-        let port = NWEndpoint.Port(rawValue: configuration.port) ?? 1883
-        connection = NWConnection(host: NWEndpoint.Host(configuration.host), port: port, using: parameters)
-    }
-
-    public func start() {
-        connection.stateUpdateHandler = { [weak self] newState in
-            DispatchQueue.main.async { self?.stateChanged(newState) }
-        }
-        connection.start(queue: .main)
-    }
-
-    public func send(_ bytes: [UInt8], completion: (@MainActor () -> Void)?) {
-        connection.send(content: Data(bytes), completion: .contentProcessed { _ in
-            DispatchQueue.main.async { completion?() }
-        })
-    }
-
-    public func cancel() {
-        connection.cancel()
-    }
-
-    private func stateChanged(_ newState: NWConnection.State) {
-        switch newState {
-        case .ready:
-            eventHandler?(.ready)
-            receive()
-        case let .waiting(error), let .failed(error):
-            eventHandler?(.failed(reason: Self.describe(error)))
-        case .cancelled:
-            eventHandler?(.failed(reason: "Connection closed"))
-        default:
-            break
-        }
-    }
-
-    /// Keeps reading until the client lets go of this connection.
-    private func receive() {
-        connection.receive(minimumIncompleteLength: 1, maximumLength: 64 * 1024) { [weak self] data, _, isComplete, error in
-            DispatchQueue.main.async {
-                guard let self, self.eventHandler != nil else { return }
-                if let data { self.eventHandler?(.received(Array(data))) }
-                if let error {
-                    self.eventHandler?(.failed(reason: Self.describe(error)))
-                } else if isComplete {
-                    self.eventHandler?(.failed(reason: "The broker closed the connection"))
-                } else if self.eventHandler != nil {
-                    self.receive()
-                }
-            }
-        }
-    }
-
-    private static func describe(_ error: NWError) -> String {
-        switch error {
-        case let .posix(code) where code == .ECONNREFUSED: "The broker refused the connection"
-        case let .posix(code) where code == .ENETUNREACH || code == .EHOSTUNREACH: "Broker not reachable from this network"
-        case let .dns(code): "Can't find the broker's address (DNS error \(code))"
-        case let .tls(status): "TLS error \(status)"
-        default: error.localizedDescription
-        }
-    }
-}
-
-/// The system's network path, through Network.framework.
-public final class NWNetworkPathMonitor: NetworkPathMonitor {
-    private let monitor = NWPathMonitor()
-
-    public init() {}
-
-    public func start(onChange: @escaping @MainActor (_ isSatisfied: Bool) -> Void) {
-        monitor.pathUpdateHandler = { path in
-            let isSatisfied = path.status == .satisfied
-            DispatchQueue.main.async { onChange(isSatisfied) }
-        }
-        monitor.start(queue: .main)
-    }
-
-    public func cancel() {
-        monitor.cancel()
     }
 }

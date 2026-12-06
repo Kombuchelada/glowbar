@@ -3,13 +3,13 @@ import Observation
 
 /// Where the session and the Home Assistant bridge keep settings between launches.
 /// `UserDefaults` is the app's store.
-public protocol LightingStore: AnyObject {
+public protocol SettingsStore: AnyObject {
     func data(forKey key: String) -> Data?
     func string(forKey key: String) -> String?
     func set(_ value: Any?, forKey key: String)
 }
 
-extension UserDefaults: LightingStore {}
+extension UserDefaults: SettingsStore {}
 
 /// The saved lighting settings and the controller they're sent to: restored whenever the
 /// controller appears, and sent (debounced) whenever they change.
@@ -47,7 +47,7 @@ public final class LightingSession {
     @ObservationIgnored public var onSettingsSettled: (() -> Void)?
 
     @ObservationIgnored private let source: any LightingControllerSource
-    @ObservationIgnored private let store: any LightingStore
+    @ObservationIgnored private let store: any SettingsStore
     @ObservationIgnored private let clock: any Clock<Duration>
     @ObservationIgnored private let displayName: @MainActor (any LightingController) -> String
     @ObservationIgnored private var pendingApply: Task<Void, Never>?
@@ -55,10 +55,18 @@ public final class LightingSession {
     @ObservationIgnored private static let lastLitKey = "lastLitEffect"
 
     /// `displayName` names a connected controller; by default, its USB product name.
-    public init(
+    public convenience init(
         source: any LightingControllerSource,
-        store: any LightingStore,
-        clock: any Clock<Duration> = ContinuousClock(),
+        store: any SettingsStore,
+        displayName: @escaping @MainActor (any LightingController) -> String = { $0.productName }
+    ) {
+        self.init(source: source, store: store, clock: ContinuousClock(), displayName: displayName)
+    }
+
+    init(
+        source: any LightingControllerSource,
+        store: any SettingsStore,
+        clock: any Clock<Duration>,
         displayName: @escaping @MainActor (any LightingController) -> String = { $0.productName }
     ) {
         self.source = source

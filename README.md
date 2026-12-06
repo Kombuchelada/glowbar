@@ -175,10 +175,10 @@ the job summary.
 
 | Path | What it is |
 | --- | --- |
-| `Sources/GlowbarKit` | Protocol encoder (`LightingProtocol.swift`), IOKit HID transport (`MonitorLighting.swift`), and the Home Assistant MQTT bridge (`HomeAssistant.swift`, `MQTTClient.swift`, `MQTTPacket.swift`) |
-| `Sources/GlowbarApp` | SwiftUI menu bar app |
+| `Sources/GlowbarKit` | Protocol encoder (`LightingProtocol.swift`), IOKit HID transport (`MonitorLighting.swift`), saved settings with restore, retry and debounce (`LightingSession.swift`), and the Home Assistant MQTT bridge (`HomeAssistantBridge.swift`, `HomeAssistant.swift`, `MQTTClient.swift`, `MQTTConnection.swift`, `MQTTPacket.swift`) |
+| `Sources/GlowbarApp` | SwiftUI menu bar app, plus the keychain and sleep/wake glue for the bridge |
 | `Sources/glowbar` | CLI |
-| `Tests/GlowbarKitTests` | Byte-level tests for every report, MQTT packets and Home Assistant messages |
+| `Tests/GlowbarKitTests` | Byte-level tests for every report, MQTT packets and Home Assistant messages; the lighting session, MQTT client and bridge run against fake controllers, connections and a test clock (`Support/`) |
 
 ### Releases
 
