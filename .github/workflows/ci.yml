@@ -5,12 +5,62 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   build-and-test:
+    name: Build and test
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build
         run: swift build
       - name: Test
         run: swift test
+
+  format:
+    name: Format and lint (swift format)
+    # swift format's output changes between toolchain releases, so this job uses the same
+    # formatter as local development: Xcode 27.2, whose `swift format --version` is 6.4.4.
+    # macos-15 only goes up to Xcode 26.3, so it runs on the xcode-27 image instead. When
+    # you move to a newer Xcode locally, change DEVELOPER_DIR here and reformat
+    # (scripts/lint.sh --fix) in the same PR.
+    runs-on: xcode-27
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v7
+      - name: Formatter version
+        run: swift format --version
+      - name: swift format lint --strict
+        run: scripts/lint.sh
+
+  actionlint:
+    name: Workflow lint (actionlint)
+    runs-on: ubuntu-24.04
+    env:
+      # A pinned release, checked against the checksum published with it.
+      ACTIONLINT_VERSION: 1.7.12
+      ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install actionlint ${{ env.ACTIONLINT_VERSION }}
+        run: |
+          archive="$RUNNER_TEMP/actionlint.tar.gz"
+          curl -fsSL -o "$archive" \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "$ACTIONLINT_SHA256  $archive" | sha256sum --check --strict
+          tar -xzf "$archive" -C "$RUNNER_TEMP" actionlint
+      - name: actionlint
+        run: '"$RUNNER_TEMP/actionlint" -color'
+
+  package:
+    name: Package (universal, ad-hoc signed)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build Glowbar.app with no signing identity
+        run: scripts/build-app.sh
+      - name: Check the bundle
+        run: scripts/check-app.sh --adhoc build/Glowbar.app
