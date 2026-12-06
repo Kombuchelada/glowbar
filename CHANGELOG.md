@@ -9,9 +9,15 @@ version before tagging it (see [docs/RELEASING.md](docs/RELEASING.md)).
 
 ## [Unreleased]
 
+## [1.1.5] - 2026-12-06
+
 ### Added
 
 - Releases are built, signed, notarized and published by a GitHub Actions workflow when a version tag is pushed, which also opens the Homebrew cask update.
+
+### Changed
+
+- Restoring the lighting when the monitor reconnects, the Home Assistant bridge and the MQTT client moved into GlowbarKit, where tests cover reconnects, the settings debounce and the Home Assistant connection. Behaviour and saved settings are unchanged.
 
 ## [1.1.4] - 2026-11-20
 
@@ -63,7 +69,8 @@ version before tagging it (see [docs/RELEASING.md](docs/RELEASING.md)).
 - Menu bar app for the LED light bar on AORUS FO-series monitors, talking to the monitor's lighting controller over USB, with all 16 built-in effects and color, speed and brightness controls.
 - `glowbar` command-line tool to list the controller, read its firmware version and set effects.
 
-[Unreleased]: https://github.com/Kombuchelada/glowbar/compare/v1.1.4...HEAD
+[Unreleased]: https://github.com/Kombuchelada/glowbar/compare/v1.1.5...HEAD
+[1.1.5]: https://github.com/Kombuchelada/glowbar/compare/v1.1.4...v1.1.5
 [1.1.4]: https://github.com/Kombuchelada/glowbar/compare/v1.1.3...v1.1.4
 [1.1.3]: https://github.com/Kombuchelada/glowbar/compare/v1.1.2...v1.1.3
 [1.1.2]: https://github.com/Kombuchelada/glowbar/compare/v1.1.1...v1.1.2
