@@ -161,6 +161,15 @@ isn't the FO-series type it expects. Still, this is an unofficial tool, so use i
 Scanner, Expand, Wave, Color Cycle, Recover, Color Stack and Color Rain use colors built into
 the monitor's firmware.
 
+## How it's built
+
+Glowbar is built by directing AI coding agents. Each change starts as a spec in a GitHub
+issue, with acceptance criteria and testing decisions. Agents implement it in isolated git
+worktrees, review each other's work, and open a PR that CI has to pass. The maintainer makes
+the product decisions, checks the results on a real monitor, and signs and ships the
+releases. [docs/HOW_IT_WAS_BUILT.md](docs/HOW_IT_WAS_BUILT.md) walks through the workflow
+with real issues and PRs, and [docs/adr](docs/adr/README.md) records the design decisions.
+
 ## Development
 
 ```sh
