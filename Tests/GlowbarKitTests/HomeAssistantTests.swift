@@ -28,9 +28,10 @@ private func command(_ string: String, topic: String = device.commandTopic) -> M
     #expect(effects.count == 15)
     #expect(!effects.contains("Off"))
     #expect(config["availability_mode"] as? String == "all")
-    #expect(config["availability"] as? [[String: String]] == [
-        ["topic": "glowbar/abc123/status"], ["topic": "glowbar/abc123/monitor"],
-    ])
+    #expect(
+        config["availability"] as? [[String: String]] == [
+            ["topic": "glowbar/abc123/status"], ["topic": "glowbar/abc123/monitor"],
+        ])
     let deviceInfo = try #require(config["device"] as? [String: Any])
     #expect(deviceInfo["identifiers"] as? [String] == ["glowbar_abc123"])
     #expect(deviceInfo["sw_version"] as? String == "1.1.0")
@@ -61,8 +62,9 @@ private func command(_ string: String, topic: String = device.commandTopic) -> M
     let settings = LightingSettings(effect: .pulse, color: RGB(red: 1, green: 2, blue: 3), speed: 4, brightness: 7)
     let message = device.stateMessage(settings)
     #expect(message.retain)
-    #expect(String(decoding: message.payload, as: UTF8.self)
-        == #"{"brightness":7,"color":{"b":3,"g":2,"r":1},"color_mode":"rgb","effect":"Pulse","speed":4,"state":"ON"}"#)
+    #expect(
+        String(decoding: message.payload, as: UTF8.self)
+            == #"{"brightness":7,"color":{"b":3,"g":2,"r":1},"color_mode":"rgb","effect":"Pulse","speed":4,"state":"ON"}"#)
 }
 
 @Test func stateWhenOff() {
@@ -102,8 +104,11 @@ private func command(_ string: String, topic: String = device.commandTopic) -> M
 
 @Test func speedCommand() throws {
     let topic = device.speedCommandTopic
-    #expect(try #require(device.settings(applying: command("4.0", topic: topic), to: LightingSettings(), lastLitEffect: .staticColor)).speed == 4)
-    #expect(try #require(device.settings(applying: command("9", topic: topic), to: LightingSettings(), lastLitEffect: .staticColor)).speed == 6)
+    #expect(
+        try #require(device.settings(applying: command("4.0", topic: topic), to: LightingSettings(), lastLitEffect: .staticColor)).speed
+            == 4)
+    #expect(
+        try #require(device.settings(applying: command("9", topic: topic), to: LightingSettings(), lastLitEffect: .staticColor)).speed == 6)
     #expect(device.settings(applying: command("fast", topic: topic), to: LightingSettings(), lastLitEffect: .staticColor) == nil)
 }
 

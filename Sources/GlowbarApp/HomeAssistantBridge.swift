@@ -42,7 +42,8 @@ final class HomeAssistantBridge {
     @ObservationIgnored private static let deviceIDKey = "homeAssistantDeviceID"
 
     init() {
-        let configuration = UserDefaults.standard.data(forKey: Self.configurationKey)
+        let configuration =
+            UserDefaults.standard.data(forKey: Self.configurationKey)
             .flatMap { try? JSONDecoder().decode(Configuration.self, from: $0) } ?? Configuration()
         self.configuration = configuration
         device = Self.makeDevice(prefix: configuration.discoveryPrefix)
@@ -106,7 +107,7 @@ final class HomeAssistantBridge {
             return
         }
         guard let model,
-              let settings = device.settings(applying: message, to: model.settings, lastLitEffect: model.lastLitEffect)
+            let settings = device.settings(applying: message, to: model.settings, lastLitEffect: model.lastLitEffect)
         else { return }
         model.settings = settings
         // Echo right away, even if nothing changed, so Home Assistant's UI settles.
@@ -123,15 +124,16 @@ final class HomeAssistantBridge {
             status = .off
             return
         }
-        let client = MQTTClient(configuration: .init(
-            host: c.host.trimmingCharacters(in: .whitespaces),
-            port: UInt16(clamping: c.port),
-            useTLS: c.useTLS,
-            username: c.username,
-            password: password,
-            clientID: "glowbar-\(device.id)",
-            will: device.will
-        ))
+        let client = MQTTClient(
+            configuration: .init(
+                host: c.host.trimmingCharacters(in: .whitespaces),
+                port: UInt16(clamping: c.port),
+                useTLS: c.useTLS,
+                username: c.username,
+                password: password,
+                clientID: "glowbar-\(device.id)",
+                will: device.will
+            ))
         client.onStateChange = { [weak self] state in self?.clientStateChanged(state) }
         client.onConnect = { [weak self] in self?.announce() }
         client.onMessage = { [weak self] message in self?.handle(message) }
@@ -182,11 +184,13 @@ final class HomeAssistantBridge {
 
 /// The broker password, kept in the login keychain.
 private enum BrokerPassword {
-    private static var query: [String: Any] { [
-        kSecClass as String: kSecClassGenericPassword,
-        kSecAttrService as String: "io.github.kombuchelada.glowbar.mqtt",
-        kSecAttrAccount as String: "broker",
-    ] }
+    private static var query: [String: Any] {
+        [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: "io.github.kombuchelada.glowbar.mqtt",
+            kSecAttrAccount as String: "broker",
+        ]
+    }
 
     static func read() -> String? {
         var item: CFTypeRef?

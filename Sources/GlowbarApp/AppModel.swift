@@ -40,7 +40,8 @@ final class AppModel {
         let saved = UserDefaults.standard.data(forKey: Self.defaultsKey)
             .flatMap { try? JSONDecoder().decode(LightingSettings.self, from: $0) }
         let initial = saved ?? LightingSettings()
-        lastLitEffect = UserDefaults.standard.string(forKey: Self.lastLitKey).flatMap(Effect.init(rawValue:))
+        lastLitEffect =
+            UserDefaults.standard.string(forKey: Self.lastLitKey).flatMap(Effect.init(rawValue:))
             ?? (initial.effect == .off ? .staticColor : initial.effect)
         settings = initial
         browser.onChange = { [weak self] in self?.controllersChanged() }

@@ -5,7 +5,7 @@ import Foundation
 
 /// USB identity of the monitor's lighting controller.
 public enum ControllerIdentity {
-    public static let vendorID = 0x048D   // ITE Tech
+    public static let vendorID = 0x048D  // ITE Tech
     public static let productID = 0x8295
     public static let usagePage = 0xFF89  // vendor-defined
     public static let reportID: UInt8 = 0xCC

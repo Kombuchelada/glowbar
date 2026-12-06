@@ -61,7 +61,9 @@ private let foHeader: [UInt8] = [0xCC, 0x21, 0xFE, 0xFF, 0xFF, 0xFF, 0xFF, 0x01,
 }
 
 @Test func stripAnimationsMapToFirmwareModeNumbers() {
-    let expected: [(Effect, UInt8)] = [(.starSlide, 5), (.meteor, 11), (.shaking, 12), (.recover, 13), (.doubleMeteor, 14), (.colorStack, 15), (.colorRain, 16)]
+    let expected: [(Effect, UInt8)] = [
+        (.starSlide, 5), (.meteor, 11), (.shaking, 12), (.recover, 13), (.doubleMeteor, 14), (.colorStack, 15), (.colorRain, 16),
+    ]
     for (effect, mode) in expected {
         #expect(ReportBuilder.effect(LightingSettings(effect: effect))[11] == mode)
     }
@@ -102,4 +104,3 @@ private let foHeader: [UInt8] = [0xCC, 0x21, 0xFE, 0xFF, 0xFF, 0xFF, 0xFF, 0x01,
     #expect(ControllerInfo(report: reply)?.isFOSeries == false)
     #expect(ControllerInfo(report: [0xCC]) == nil)
 }
-
