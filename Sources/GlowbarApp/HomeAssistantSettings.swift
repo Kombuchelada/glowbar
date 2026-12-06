@@ -15,12 +15,14 @@ struct HomeAssistantSettings: View {
             Section {
                 Toggle("Connect to Home Assistant", isOn: $draft.enabled)
             } footer: {
-                Text("Glowbar adds the light bar to Home Assistant through MQTT discovery. In Home Assistant, set up the MQTT integration (for example with the Mosquitto broker add-on), then enter the broker below.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .fixedSize(horizontal: false, vertical: true)
+                Text(
+                    "Glowbar adds the light bar to Home Assistant through MQTT discovery. In Home Assistant, set up the MQTT integration (for example with the Mosquitto broker add-on), then enter the broker below."
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
             }
 
             Section("MQTT broker") {

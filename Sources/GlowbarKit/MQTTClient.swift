@@ -153,9 +153,10 @@ public final class MQTTClient {
         switch event {
         case .ready:
             let c = configuration
-            send(MQTTPacket.connect(
-                clientID: c.clientID, username: c.username, password: c.password, will: c.will, keepAlive: c.keepAlive
-            ))
+            send(
+                MQTTPacket.connect(
+                    clientID: c.clientID, username: c.username, password: c.password, will: c.will, keepAlive: c.keepAlive
+                ))
         case let .received(bytes):
             received(bytes)
         case let .failed(reason):

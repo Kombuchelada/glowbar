@@ -76,7 +76,8 @@ public final class LightingSession {
         let saved = store.data(forKey: Self.settingsKey)
             .flatMap { try? JSONDecoder().decode(LightingSettings.self, from: $0) }
         let initial = saved ?? LightingSettings()
-        lastLitEffect = store.string(forKey: Self.lastLitKey).flatMap(Effect.init(rawValue:))
+        lastLitEffect =
+            store.string(forKey: Self.lastLitKey).flatMap(Effect.init(rawValue:))
             ?? (initial.effect == .off ? .staticColor : initial.effect)
         settings = initial
     }

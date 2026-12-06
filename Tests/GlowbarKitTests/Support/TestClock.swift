@@ -54,9 +54,11 @@ final class TestClock: Clock, @unchecked Sendable {
         await settle()
         while true {
             let next: Sleeper? = lock.withLock {
-                guard let (id, sleeper) = sleepers
-                    .filter({ $0.value.deadline <= target })
-                    .min(by: { $0.value.deadline < $1.value.deadline })
+                guard
+                    let (id, sleeper) =
+                        sleepers
+                        .filter({ $0.value.deadline <= target })
+                        .min(by: { $0.value.deadline < $1.value.deadline })
                 else {
                     current = target
                     return nil

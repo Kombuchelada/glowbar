@@ -48,9 +48,11 @@ final class NWMQTTConnection: MQTTConnection {
     }
 
     func send(_ bytes: [UInt8], completion: (@MainActor () -> Void)?) {
-        connection.send(content: Data(bytes), completion: .contentProcessed { _ in
-            DispatchQueue.main.async { completion?() }
-        })
+        connection.send(
+            content: Data(bytes),
+            completion: .contentProcessed { _ in
+                DispatchQueue.main.async { completion?() }
+            })
     }
 
     func cancel() {

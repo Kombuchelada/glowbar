@@ -124,7 +124,8 @@ private let pingResp = MQTTPacket.packet(MQTTPacket.typePingResp << 4, [])
     #expect(harness.latest.isCancelled)
 }
 
-@MainActor @Test(arguments: [
+@MainActor
+@Test(arguments: [
     (UInt8(1), "The broker doesn't support MQTT 3.1.1"),
     (2, "The broker rejected the client ID"),
     (3, "The broker is unavailable"),

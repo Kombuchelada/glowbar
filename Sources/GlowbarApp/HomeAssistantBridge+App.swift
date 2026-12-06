@@ -27,11 +27,13 @@ extension HomeAssistantBridge {
 
 /// The broker password, kept in the login keychain.
 private struct KeychainBrokerPassword: BrokerPasswordStore {
-    private var query: [String: Any] { [
-        kSecClass as String: kSecClassGenericPassword,
-        kSecAttrService as String: "io.github.kombuchelada.glowbar.mqtt",
-        kSecAttrAccount as String: "broker",
-    ] }
+    private var query: [String: Any] {
+        [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: "io.github.kombuchelada.glowbar.mqtt",
+            kSecAttrAccount as String: "broker",
+        ]
+    }
 
     func read() -> String? {
         var item: CFTypeRef?

@@ -120,14 +120,18 @@ public final class LightingControllerBrowser: LightingControllerSource {
     /// Starts watching on the main run loop; callbacks update `controllers`.
     public func start() {
         let context = Unmanaged.passUnretained(self).toOpaque()
-        IOHIDManagerRegisterDeviceMatchingCallback(manager, { context, _, _, device in
-            let browser = Unmanaged<LightingControllerBrowser>.fromOpaque(context!).takeUnretainedValue()
-            MainActor.assumeIsolated { browser.added(device) }
-        }, context)
-        IOHIDManagerRegisterDeviceRemovalCallback(manager, { context, _, _, device in
-            let browser = Unmanaged<LightingControllerBrowser>.fromOpaque(context!).takeUnretainedValue()
-            MainActor.assumeIsolated { browser.removed(device) }
-        }, context)
+        IOHIDManagerRegisterDeviceMatchingCallback(
+            manager,
+            { context, _, _, device in
+                let browser = Unmanaged<LightingControllerBrowser>.fromOpaque(context!).takeUnretainedValue()
+                MainActor.assumeIsolated { browser.added(device) }
+            }, context)
+        IOHIDManagerRegisterDeviceRemovalCallback(
+            manager,
+            { context, _, _, device in
+                let browser = Unmanaged<LightingControllerBrowser>.fromOpaque(context!).takeUnretainedValue()
+                MainActor.assumeIsolated { browser.removed(device) }
+            }, context)
         IOHIDManagerScheduleWithRunLoop(manager, CFRunLoopGetMain(), CFRunLoopMode.defaultMode.rawValue)
         IOHIDManagerOpen(manager, IOOptionBits(kIOHIDOptionsTypeNone))
     }

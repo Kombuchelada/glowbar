@@ -101,7 +101,8 @@ public final class HomeAssistantBridge {
         softwareVersion: String?,
         clientFactory: @escaping @MainActor (MQTTClient.Configuration) -> any MQTTPublisher
     ) {
-        configuration = store.data(forKey: Self.configurationKey)
+        configuration =
+            store.data(forKey: Self.configurationKey)
             .flatMap { try? JSONDecoder().decode(Configuration.self, from: $0) } ?? Configuration()
         self.session = session
         self.store = store
@@ -172,9 +173,11 @@ public final class HomeAssistantBridge {
             if String(decoding: message.payload, as: UTF8.self) == HomeAssistantDevice.onlinePayload { announce() }
             return
         }
-        guard let settings = device.settings(
-            applying: message, to: session.settings, lastLitEffect: session.lastLitEffect
-        ) else { return }
+        guard
+            let settings = device.settings(
+                applying: message, to: session.settings, lastLitEffect: session.lastLitEffect
+            )
+        else { return }
         session.settings = settings
         // Echo right away, even if nothing changed, so Home Assistant's UI settles.
         publishState()
@@ -190,15 +193,16 @@ public final class HomeAssistantBridge {
             status = .off
             return
         }
-        let client = makeClient(.init(
-            host: c.host.trimmingCharacters(in: .whitespaces),
-            port: UInt16(clamping: c.port),
-            useTLS: c.useTLS,
-            username: c.username,
-            password: password,
-            clientID: "glowbar-\(device.id)",
-            will: device.will
-        ))
+        let client = makeClient(
+            .init(
+                host: c.host.trimmingCharacters(in: .whitespaces),
+                port: UInt16(clamping: c.port),
+                useTLS: c.useTLS,
+                username: c.username,
+                password: password,
+                clientID: "glowbar-\(device.id)",
+                will: device.will
+            ))
         client.onStateChange = { [weak self] state in self?.clientStateChanged(state) }
         client.onConnect = { [weak self] in self?.announce() }
         client.onMessage = { [weak self] message in self?.handle(message) }
