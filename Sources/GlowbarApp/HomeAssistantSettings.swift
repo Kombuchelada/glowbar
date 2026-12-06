@@ -1,3 +1,4 @@
+import GlowbarKit
 import SwiftUI
 
 /// Settings window: MQTT broker details for the Home Assistant connection.

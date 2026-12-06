@@ -18,16 +18,16 @@ final class AppModel {
     /// The effect to restore when something turns the light back on (Home Assistant's "on").
     var lastLitEffect: Effect { session.lastLitEffect }
 
-    @ObservationIgnored let homeAssistant = HomeAssistantBridge()
-    @ObservationIgnored private let session = LightingSession(
-        source: LightingControllerBrowser(),
-        store: UserDefaults.standard,
-        displayName: { AppModel.monitorDisplayName ?? $0.productName }
-    )
+    @ObservationIgnored let homeAssistant: HomeAssistantBridge
+    @ObservationIgnored private let session: LightingSession
 
     init() {
-        session.onConnectionChange = { [weak self] in self?.homeAssistant.publishMonitorAvailability() }
-        session.onSettingsSettled = { [weak self] in self?.homeAssistant.publishState() }
+        session = LightingSession(
+            source: LightingControllerBrowser(),
+            store: UserDefaults.standard,
+            displayName: { AppModel.monitorDisplayName ?? $0.productName }
+        )
+        homeAssistant = .forApp(session: session)
         session.start()
         // Over USB-C the controller can enumerate before the display does; rename once it appears.
         NotificationCenter.default.addObserver(
@@ -35,7 +35,6 @@ final class AppModel {
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.session.refreshControllerName() }
         }
-        homeAssistant.model = self
         homeAssistant.start()
     }
 

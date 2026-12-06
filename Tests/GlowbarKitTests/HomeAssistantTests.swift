@@ -117,3 +117,218 @@ private func command(_ string: String, topic: String = device.commandTopic) -> M
     let settings = try #require(device.settings(applying: message, to: LightingSettings(effect: .flash), lastLitEffect: .flash))
     #expect(settings.effect == .flash)
 }
+
+// MARK: - Bridge
+
+// Drives HomeAssistantBridge with a fake MQTT client, a fake monitor and in-memory stores:
+// no broker, no keychain, no user defaults.
+
+/// Plays the broker connection. Like `MQTTClient`, it drops publishes unless connected.
+@MainActor
+private final class FakeMQTTClient: MQTTPublisher {
+    let configuration: MQTTClient.Configuration
+    var onStateChange: ((MQTTClient.State) -> Void)?
+    var onConnect: (() -> Void)?
+    var onMessage: ((MQTTMessage) -> Void)?
+    private(set) var isConnected = false
+    private(set) var starts = 0
+    private(set) var farewells: [MQTTMessage?] = []
+    private(set) var subscriptions: [[String]] = []
+    var published: [MQTTMessage] = []
+
+    init(configuration: MQTTClient.Configuration) { self.configuration = configuration }
+
+    func start() {
+        starts += 1
+        onStateChange?(.connecting)
+    }
+
+    func stop(farewell: MQTTMessage?) {
+        farewells.append(farewell)
+        isConnected = false
+        onStateChange?(.stopped)
+    }
+
+    func publish(_ message: MQTTMessage) {
+        if isConnected { published.append(message) }
+    }
+
+    func subscribe(_ topics: [String]) {
+        if isConnected { subscriptions.append(topics) }
+    }
+
+    func connect() {
+        isConnected = true
+        onStateChange?(.connected)
+        onConnect?()
+    }
+
+    func receive(_ message: MQTTMessage) { onMessage?(message) }
+}
+
+private final class FakeBrokerPasswords: BrokerPasswordStore, @unchecked Sendable {
+    private let lock = NSLock()
+    private var stored: String?
+    private var readCount = 0
+
+    init(_ stored: String?) { self.stored = stored }
+
+    var password: String? { lock.withLock { stored } }
+    var reads: Int { lock.withLock { readCount } }
+
+    func read() -> String? {
+        lock.withLock {
+            readCount += 1
+            return stored
+        }
+    }
+
+    func write(_ password: String) { lock.withLock { stored = password.isEmpty ? nil : password } }
+}
+
+@MainActor
+private final class BridgeHarness {
+    let clock = TestClock()
+    let monitor = FakeControllerSource()
+    let store = InMemoryLightingStore()
+    let passwords: FakeBrokerPasswords
+    private(set) var clients: [FakeMQTTClient] = []
+    private(set) var session: LightingSession!
+    private(set) var bridge: HomeAssistantBridge!
+
+    var client: FakeMQTTClient { clients[clients.count - 1] }
+
+    /// Starts from settings an earlier version of the app saved, under the same keys.
+    init(username: String = "", password: String? = nil, deviceID: String? = "abc123") {
+        passwords = FakeBrokerPasswords(password)
+        let configuration = #"{"enabled":true,"host":"broker.test","port":1883,"useTLS":false,"#
+            + #""username":"\#(username)","discoveryPrefix":"homeassistant"}"#
+        store.values["homeAssistant"] = Data(configuration.utf8)
+        store.values["homeAssistantDeviceID"] = deviceID
+        makeBridge()
+    }
+
+    /// A new session and bridge on the same stores, as after relaunching the app.
+    func makeBridge() {
+        session = LightingSession(source: monitor, store: store, clock: clock)
+        bridge = HomeAssistantBridge(
+            session: session,
+            store: store,
+            passwords: passwords,
+            computerName: { "Test Mac" },
+            softwareVersion: "1.1.0",
+            clientFactory: { [unowned self] configuration in
+                let client = FakeMQTTClient(configuration: configuration)
+                clients.append(client)
+                return client
+            }
+        )
+        session.start()
+        bridge.start()
+    }
+
+    /// Waits for the bridge to read the password off the main actor and make its client.
+    func waitForClient(count: Int) async {
+        let deadline = ContinuousClock.now + .seconds(5)
+        while clients.count < count, ContinuousClock.now < deadline { await Task.yield() }
+    }
+}
+
+/// What the bridge publishes whenever it (re)connects, in order.
+private func announcement(monitorConnected: Bool, settings: LightingSettings = LightingSettings()) -> [MQTTMessage] {
+    var messages = device.discoveryMessages()
+    messages.append(device.macAvailability(online: true))
+    messages.append(device.monitorAvailability(connected: monitorConnected))
+    messages.append(device.stateMessage(settings))
+    return messages
+}
+
+@MainActor @Test func connectingAnnouncesAndMonitorAvailabilityFollowsThePlug() {
+    let harness = BridgeHarness()
+    harness.client.connect()
+    #expect(harness.client.subscriptions == [device.commandTopics])
+    #expect(harness.client.published == announcement(monitorConnected: false))
+    #expect(harness.bridge.status == .connected)
+
+    harness.client.published = []
+    harness.monitor.plug(FakeController())
+    harness.monitor.unplug()
+    #expect(harness.client.published == [
+        device.monitorAvailability(connected: true), device.monitorAvailability(connected: false),
+    ])
+}
+
+@MainActor @Test func sleepSaysGoodbyeAndWakeReconnects() {
+    let harness = BridgeHarness()
+    harness.client.connect()
+
+    harness.bridge.macWillSleep()
+    #expect(harness.client.farewells == [device.macAvailability(online: false)])
+    #expect(harness.bridge.status == .off)
+
+    harness.bridge.macDidWake()
+    #expect(harness.clients.count == 1)
+    #expect(harness.client.starts == 2)
+    harness.client.published = []
+    harness.client.connect()
+    #expect(harness.client.published == announcement(monitorConnected: false))
+}
+
+@MainActor @Test(arguments: [(HomeAssistantDevice.onlinePayload, true), (HomeAssistantDevice.offlinePayload, false)])
+func homeAssistantComingOnlineGetsAFreshAnnouncement(payload: String, announces: Bool) {
+    let harness = BridgeHarness()
+    harness.client.connect()
+    harness.client.published = []
+
+    harness.client.receive(MQTTMessage(topic: "homeassistant/status", string: payload))
+    #expect(harness.client.published == (announces ? announcement(monitorConnected: false) : []))
+    #expect(harness.client.subscriptions.count == (announces ? 2 : 1))
+}
+
+@MainActor @Test func commandWhileUnpluggedIsSavedEchoedAndSentOnPlug() async {
+    let harness = BridgeHarness()
+    harness.client.connect()
+    harness.client.published = []
+
+    harness.client.receive(MQTTMessage(topic: device.commandTopic, string: #"{"state":"ON","effect":"Meteor","brightness":4}"#))
+    let requested = LightingSettings(effect: .meteor, brightness: 4)
+    #expect(harness.session.settings == requested)
+    #expect(harness.client.published == [device.stateMessage(requested)])
+
+    let controller = FakeController()
+    harness.monitor.plug(controller)
+    #expect(controller.applied == [requested])
+
+    harness.makeBridge()  // relaunch
+    #expect(harness.session.settings == requested)
+}
+
+@MainActor @Test func configurationAndDeviceIDPersistInTheStore() throws {
+    let harness = BridgeHarness(deviceID: nil)
+    let id = try #require(harness.store.values["homeAssistantDeviceID"] as? String)
+    #expect(id.count == 8)
+    #expect(harness.client.configuration.clientID == "glowbar-\(id)")
+
+    let changed = HomeAssistantBridge.Configuration(enabled: true, host: "other.test", port: 8883, useTLS: true)
+    harness.bridge.update(changed, password: "")
+    #expect(harness.client.configuration.host == "other.test")
+
+    harness.makeBridge()  // relaunch
+    #expect(harness.bridge.configuration == changed)
+    #expect(harness.client.configuration.clientID == "glowbar-\(id)")
+}
+
+@MainActor @Test func passwordIsReadOnlyWhenALoginIsSetUp() async throws {
+    let anonymous = BridgeHarness(password: "unused")
+    #expect(anonymous.passwords.reads == 0)
+    #expect(try #require(anonymous.clients.last).configuration.password == "")
+
+    let login = BridgeHarness(username: "glowbar", password: "secret")
+    await login.waitForClient(count: 1)
+    #expect(login.client.configuration.username == "glowbar")
+    #expect(login.client.configuration.password == "secret")
+
+    login.bridge.update(login.bridge.configuration, password: "changed")
+    #expect(login.passwords.password == "changed")
+    #expect(login.client.configuration.password == "changed")
+}

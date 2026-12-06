@@ -1,7 +1,8 @@
 import Foundation
 import Observation
 
-/// Where the session keeps settings between launches. `UserDefaults` is the app's store.
+/// Where the session and the Home Assistant bridge keep settings between launches.
+/// `UserDefaults` is the app's store.
 public protocol LightingStore: AnyObject {
     func data(forKey key: String) -> Data?
     func string(forKey key: String) -> String?
