@@ -52,7 +52,10 @@ public final class MQTTClient {
     public var onMessage: ((MQTTMessage) -> Void)?
 
     private let configuration: Configuration
-    private var connection: NWConnection?
+    private let makeConnection: @MainActor (Configuration) -> any MQTTConnection
+    private let makePathMonitor: @MainActor () -> any NetworkPathMonitor
+    private let clock: any Clock<Duration>
+    private var connection: (any MQTTConnection)?
     private var buffer: [UInt8] = []
     private var retryDelay: Duration = .seconds(2)
     private var retryTask: Task<Void, Never>?
@@ -60,26 +63,32 @@ public final class MQTTClient {
     private var keepAliveTask: Task<Void, Never>?
     private var awaitingPong = false
     private var nextPacketID: UInt16 = 1
-    private var pathMonitor: NWPathMonitor?
-    private var lastPathStatus: NWPath.Status?
+    private var pathMonitor: (any NetworkPathMonitor)?
+    private var networkWasSatisfied: Bool?
 
     private static let maxRetryDelay: Duration = .seconds(60)
     private static let connectTimeout: Duration = .seconds(10)
 
-    public init(configuration: Configuration) {
+    /// By default connects through Network.framework, watches the system's network path,
+    /// and waits in real time.
+    public init(
+        configuration: Configuration,
+        connectionFactory: @escaping @MainActor (Configuration) -> any MQTTConnection = NWMQTTConnection.init,
+        pathMonitorFactory: @escaping @MainActor () -> any NetworkPathMonitor = NWNetworkPathMonitor.init,
+        clock: any Clock<Duration> = ContinuousClock()
+    ) {
         self.configuration = configuration
+        self.makeConnection = connectionFactory
+        self.makePathMonitor = pathMonitorFactory
+        self.clock = clock
     }
 
     public func start() {
         guard state == .stopped else { return }
-        let monitor = NWPathMonitor()
-        monitor.pathUpdateHandler = { [weak self] path in
-            let status = path.status
-            DispatchQueue.main.async { self?.pathChanged(status) }
-        }
-        monitor.start(queue: .main)
+        let monitor = makePathMonitor()
         pathMonitor = monitor
-        lastPathStatus = nil
+        networkWasSatisfied = nil
+        monitor.start { [weak self] isSatisfied in self?.pathChanged(isSatisfied: isSatisfied) }
         connect()
     }
 
@@ -90,9 +99,7 @@ public final class MQTTClient {
         pathMonitor = nil
         retryTask?.cancel()
         if let connection, state == .connected, let farewell {
-            connection.send(content: Data(MQTTPacket.publish(farewell)), completion: .contentProcessed { _ in
-                connection.cancel()
-            })
+            connection.send(MQTTPacket.publish(farewell)) { connection.cancel() }
         } else {
             connection?.cancel()
         }
@@ -118,58 +125,39 @@ public final class MQTTClient {
         tearDown()
         state = .connecting
 
-        let parameters: NWParameters = configuration.useTLS ? .tls : .tcp
-        let port = NWEndpoint.Port(rawValue: configuration.port) ?? 1883
-        let connection = NWConnection(host: NWEndpoint.Host(configuration.host), port: port, using: parameters)
+        let connection = makeConnection(configuration)
         self.connection = connection
-        connection.stateUpdateHandler = { [weak self] newState in
-            DispatchQueue.main.async { self?.connectionStateChanged(newState, for: connection) }
+        connection.eventHandler = { [weak self, weak connection] event in
+            guard let self, let connection else { return }
+            self.connectionEvent(event, from: connection)
         }
-        connection.start(queue: .main)
+        connection.start()
 
+        let clock = clock
         timeoutTask = Task { [weak self] in
-            try? await Task.sleep(for: Self.connectTimeout)
+            try? await clock.sleep(for: Self.connectTimeout)
             guard !Task.isCancelled, let self, self.state == .connecting else { return }
             self.retry("Timed out connecting to \(self.configuration.host)")
         }
     }
 
-    private func connectionStateChanged(_ newState: NWConnection.State, for connection: NWConnection) {
+    private func connectionEvent(_ event: MQTTConnectionEvent, from connection: any MQTTConnection) {
         guard connection === self.connection else { return }
-        switch newState {
+        switch event {
         case .ready:
             let c = configuration
             send(MQTTPacket.connect(
                 clientID: c.clientID, username: c.username, password: c.password, will: c.will, keepAlive: c.keepAlive
             ))
-            receive(on: connection)
-        case let .waiting(error), let .failed(error):
-            retry(Self.describe(error))
-        case .cancelled:
-            if state == .connected || state == .connecting { retry("Connection closed") }
-        default:
-            break
+        case let .received(bytes):
+            received(bytes)
+        case let .failed(reason):
+            retry(reason)
         }
     }
 
-    private func receive(on connection: NWConnection) {
-        connection.receive(minimumIncompleteLength: 1, maximumLength: 64 * 1024) { [weak self] data, _, isComplete, error in
-            DispatchQueue.main.async {
-                guard let self, connection === self.connection else { return }
-                if let data { self.received(data) }
-                if let error {
-                    self.retry(Self.describe(error))
-                } else if isComplete {
-                    self.retry("The broker closed the connection")
-                } else if connection === self.connection {
-                    self.receive(on: connection)
-                }
-            }
-        }
-    }
-
-    private func received(_ data: Data) {
-        buffer += data
+    private func received(_ bytes: [UInt8]) {
+        buffer += bytes
         let packets: [MQTTPacket]
         do {
             packets = try MQTTPacket.decode(&buffer)
@@ -202,9 +190,10 @@ public final class MQTTClient {
 
     private func startKeepAlive() {
         let interval = Duration.seconds(Int(configuration.keepAlive) * 2 / 3)
+        let clock = clock
         keepAliveTask = Task { [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: interval)
+                try? await clock.sleep(for: interval)
                 guard !Task.isCancelled, let self else { return }
                 if self.awaitingPong {
                     self.retry("The broker stopped responding")
@@ -217,7 +206,7 @@ public final class MQTTClient {
     }
 
     private func send(_ bytes: [UInt8]) {
-        connection?.send(content: Data(bytes), completion: .contentProcessed { _ in })
+        connection?.send(bytes, completion: nil)
     }
 
     /// Drops the current connection and tries again later, backing off up to a minute.
@@ -228,15 +217,16 @@ public final class MQTTClient {
         state = .retrying(reason: reason)
         let delay = retryDelay
         retryDelay = min(retryDelay * 2, Self.maxRetryDelay)
+        let clock = clock
         retryTask = Task { [weak self] in
-            try? await Task.sleep(for: delay)
+            try? await clock.sleep(for: delay)
             guard !Task.isCancelled else { return }
             self?.connect()
         }
     }
 
     private func tearDown() {
-        connection?.stateUpdateHandler = nil
+        connection?.eventHandler = nil
         connection = nil
         buffer = []
         awaitingPong = false
@@ -245,12 +235,112 @@ public final class MQTTClient {
     }
 
     /// A laptop joining a network is the best moment to retry; don't wait out the backoff.
-    private func pathChanged(_ status: NWPath.Status) {
-        defer { lastPathStatus = status }
-        guard status == .satisfied, lastPathStatus != nil, lastPathStatus != status else { return }
+    private func pathChanged(isSatisfied: Bool) {
+        defer { networkWasSatisfied = isSatisfied }
+        guard isSatisfied, networkWasSatisfied == false else { return }
         if case .retrying = state {
             retryDelay = .seconds(2)
             connect()
+        }
+    }
+
+    private static func describe(connAck code: UInt8) -> String {
+        switch code {
+        case 1: "The broker doesn't support MQTT 3.1.1"
+        case 2: "The broker rejected the client ID"
+        case 3: "The broker is unavailable"
+        case 4, 5: "The broker rejected the username or password"
+        default: "The broker refused the connection (code \(code))"
+        }
+    }
+}
+
+// MARK: - Connection and network seams
+
+/// What a broker connection reports to `MQTTClient`, always on the main actor.
+public enum MQTTConnectionEvent: Equatable, Sendable {
+    /// The transport is up; the client sends CONNECT next.
+    case ready
+    case received([UInt8])
+    /// The connection can't go on; the client drops it and retries, showing `reason`.
+    case failed(reason: String)
+}
+
+/// A byte stream to the broker. `MQTTClient` makes a new one for each attempt.
+@MainActor
+public protocol MQTTConnection: AnyObject {
+    /// Set by the client before `start()`; cleared when it drops the connection.
+    var eventHandler: ((MQTTConnectionEvent) -> Void)? { get set }
+    func start()
+    /// Calls `completion` once the bytes have been handed to the network.
+    func send(_ bytes: [UInt8], completion: (@MainActor () -> Void)?)
+    func cancel()
+}
+
+/// Reports whether the network is usable. `MQTTClient` makes a new one each time it starts.
+@MainActor
+public protocol NetworkPathMonitor: AnyObject {
+    /// Calls `onChange` with the current state, then on every change, until `cancel()`.
+    func start(onChange: @escaping @MainActor (_ isSatisfied: Bool) -> Void)
+    func cancel()
+}
+
+/// A TCP or TLS connection through Network.framework.
+public final class NWMQTTConnection: MQTTConnection {
+    public var eventHandler: ((MQTTConnectionEvent) -> Void)?
+    private let connection: NWConnection
+
+    public init(configuration: MQTTClient.Configuration) {
+        let parameters: NWParameters = configuration.useTLS ? .tls : .tcp
+        let port = NWEndpoint.Port(rawValue: configuration.port) ?? 1883
+        connection = NWConnection(host: NWEndpoint.Host(configuration.host), port: port, using: parameters)
+    }
+
+    public func start() {
+        connection.stateUpdateHandler = { [weak self] newState in
+            DispatchQueue.main.async { self?.stateChanged(newState) }
+        }
+        connection.start(queue: .main)
+    }
+
+    public func send(_ bytes: [UInt8], completion: (@MainActor () -> Void)?) {
+        connection.send(content: Data(bytes), completion: .contentProcessed { _ in
+            DispatchQueue.main.async { completion?() }
+        })
+    }
+
+    public func cancel() {
+        connection.cancel()
+    }
+
+    private func stateChanged(_ newState: NWConnection.State) {
+        switch newState {
+        case .ready:
+            eventHandler?(.ready)
+            receive()
+        case let .waiting(error), let .failed(error):
+            eventHandler?(.failed(reason: Self.describe(error)))
+        case .cancelled:
+            eventHandler?(.failed(reason: "Connection closed"))
+        default:
+            break
+        }
+    }
+
+    /// Keeps reading until the client lets go of this connection.
+    private func receive() {
+        connection.receive(minimumIncompleteLength: 1, maximumLength: 64 * 1024) { [weak self] data, _, isComplete, error in
+            DispatchQueue.main.async {
+                guard let self, self.eventHandler != nil else { return }
+                if let data { self.eventHandler?(.received(Array(data))) }
+                if let error {
+                    self.eventHandler?(.failed(reason: Self.describe(error)))
+                } else if isComplete {
+                    self.eventHandler?(.failed(reason: "The broker closed the connection"))
+                } else if self.eventHandler != nil {
+                    self.receive()
+                }
+            }
         }
     }
 
@@ -263,14 +353,23 @@ public final class MQTTClient {
         default: error.localizedDescription
         }
     }
+}
 
-    private static func describe(connAck code: UInt8) -> String {
-        switch code {
-        case 1: "The broker doesn't support MQTT 3.1.1"
-        case 2: "The broker rejected the client ID"
-        case 3: "The broker is unavailable"
-        case 4, 5: "The broker rejected the username or password"
-        default: "The broker refused the connection (code \(code))"
+/// The system's network path, through Network.framework.
+public final class NWNetworkPathMonitor: NetworkPathMonitor {
+    private let monitor = NWPathMonitor()
+
+    public init() {}
+
+    public func start(onChange: @escaping @MainActor (_ isSatisfied: Bool) -> Void) {
+        monitor.pathUpdateHandler = { path in
+            let isSatisfied = path.status == .satisfied
+            DispatchQueue.main.async { onChange(isSatisfied) }
         }
+        monitor.start(queue: .main)
+    }
+
+    public func cancel() {
+        monitor.cancel()
     }
 }
