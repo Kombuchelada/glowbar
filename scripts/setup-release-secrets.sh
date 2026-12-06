@@ -31,7 +31,7 @@ ask_file() {
   while true; do
     file="$(ask "$1 (Return to skip)")"
     [[ -z "$file" ]] && return 0
-    file="${~file}"
+    file="${file/#\~/$HOME}"
     [[ -f "$file" ]] && { print -r -- "$file"; return 0; }
     echo "  No file at $file" >&2
   done

@@ -22,6 +22,10 @@ if [[ -z "$section" ]]; then
   exit 1
 fi
 
+for asset in "$@"; do
+  [[ -f "$asset" ]] || { echo "No asset at $asset" >&2; exit 1; }
+done
+
 # GitHub shows every newline in release notes as a line break, so paragraphs stay on one line.
 print -r -- "$section"
 print -r -- "
