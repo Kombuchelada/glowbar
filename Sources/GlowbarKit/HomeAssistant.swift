@@ -171,7 +171,8 @@ public struct HomeAssistantDevice: Sendable {
                 settings.brightness = Int(level.rounded()).clamped(to: LightingSettings.brightnessRange)
             }
             if let color = command["color"] as? [String: Any],
-               let r = Self.channel(color["r"]), let g = Self.channel(color["g"]), let b = Self.channel(color["b"]) {
+                let r = Self.channel(color["r"]), let g = Self.channel(color["g"]), let b = Self.channel(color["b"])
+            {
                 settings.color = RGB(red: r, green: g, blue: b)
                 if requested == nil, !settings.effect.usesColor { settings.effect = .staticColor }
             }

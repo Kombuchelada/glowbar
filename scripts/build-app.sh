@@ -4,11 +4,14 @@
 #   --zip       also write build/Glowbar-<version>.zip for a GitHub release
 #   --notarize  notarize the app with Apple and staple the ticket before zipping (implies --zip)
 #   --pkg       also write build/Glowbar-<version>.pkg, an installer package (notarized too
-#               with --notarize); needs INSTALLER_IDENTITY, a "Developer ID Installer: …" certificate
+#               with --notarize); needs INSTALLER_IDENTITY, a "Developer ID Installer: …" certificate,
+#               or "-" for an unsigned package (for testing only)
 #
 # Signing is ad-hoc by default, which is enough to run it on your own Mac. For a release,
-# set SIGN_IDENTITY to a "Developer ID Application: …" certificate in your keychain and,
-# for --notarize, NOTARY_PROFILE to credentials saved with `xcrun notarytool store-credentials`.
+# set SIGN_IDENTITY to a "Developer ID Application: …" certificate in your keychain. For
+# --notarize, set either NOTARY_PROFILE to credentials saved with
+# `xcrun notarytool store-credentials`, or an App Store Connect API key: NOTARY_KEY (path to
+# the AuthKey_….p8 file), NOTARY_KEY_ID and NOTARY_ISSUER. The release workflow uses the key.
 set -euo pipefail
 
 root="${0:A:h:h}"
@@ -27,9 +30,23 @@ for flag in "$@"; do
       ;;
   esac
 done
-if $notarize && [[ -z "${SIGN_IDENTITY:-}" || -z "${NOTARY_PROFILE:-}" ]]; then
-  echo "--notarize needs SIGN_IDENTITY and NOTARY_PROFILE" >&2
-  exit 2
+# notarytool credentials, read only with --notarize: a keychain profile, or an App Store
+# Connect API key.
+notary=()
+if $notarize; then
+  if [[ -n "${NOTARY_PROFILE:-}" ]]; then
+    notary=(--keychain-profile "$NOTARY_PROFILE")
+  elif [[ -n "${NOTARY_KEY:-}${NOTARY_KEY_ID:-}${NOTARY_ISSUER:-}" ]]; then
+    if [[ -z "${NOTARY_KEY:-}" || -z "${NOTARY_KEY_ID:-}" || -z "${NOTARY_ISSUER:-}" ]]; then
+      echo "An API key needs all of NOTARY_KEY, NOTARY_KEY_ID and NOTARY_ISSUER" >&2
+      exit 2
+    fi
+    notary=(--key "$NOTARY_KEY" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER")
+  fi
+  if [[ -z "${SIGN_IDENTITY:-}" || ${#notary} -eq 0 ]]; then
+    echo "--notarize needs SIGN_IDENTITY, and NOTARY_PROFILE or NOTARY_KEY, NOTARY_KEY_ID and NOTARY_ISSUER" >&2
+    exit 2
+  fi
 fi
 if $pkg && [[ -z "${INSTALLER_IDENTITY:-}" ]]; then
   echo "--pkg needs INSTALLER_IDENTITY" >&2
@@ -38,13 +55,16 @@ fi
 
 # Builds <product> once per architecture and merges the slices with lipo, printing the
 # universal binary's path. `swift build --arch arm64 --arch x86_64` would need Xcode's
-# build system; this also works with just the Command Line Tools.
+# build system; this also works with just the Command Line Tools. Each architecture gets
+# its own scratch path: the Swift Build engine (the default from Swift 6.4) puts every
+# triple's products in the same folder, so the second slice would overwrite the first.
 universal() {
   local product=$1 slices=() arch
   for arch in arm64 x86_64; do
-    local triple="$arch-apple-macosx14.0"
-    swift build --package-path "$root" -c release --triple "$triple" --product "$product" >&2
-    slices+=("$(swift build --package-path "$root" -c release --triple "$triple" --show-bin-path)/$product")
+    local build=(swift build --package-path "$root" --scratch-path "$root/.build/release-$arch"
+      -c release --triple "$arch-apple-macosx14.0")
+    "${build[@]}" --product "$product" >&2
+    slices+=("$("${build[@]}" --show-bin-path)/$product")
   done
   mkdir -p "$root/build/universal"
   lipo -create "${slices[@]}" -output "$root/build/universal/$product"
@@ -91,7 +111,7 @@ if $zip; then
   ditto -c -k --keepParent "$app" "$archive"
   if $notarize; then
     echo "Submitting to Apple for notarization (usually a few minutes)…"
-    xcrun notarytool submit "$archive" --keychain-profile "$NOTARY_PROFILE" --wait
+    xcrun notarytool submit "$archive" "${notary[@]}" --wait
     # Attach the ticket to the app so it opens offline too, then zip it again.
     xcrun stapler staple "$app"
     spctl --assess --type execute --verbose=2 "$app"
@@ -109,7 +129,7 @@ if $pkg; then
   if $notarize; then
     "$root/scripts/make-pkg.sh" "$app"
   else
-    NOTARY_PROFILE= "$root/scripts/make-pkg.sh" "$app"
+    NOTARY_PROFILE= NOTARY_KEY= NOTARY_KEY_ID= NOTARY_ISSUER= "$root/scripts/make-pkg.sh" "$app"
   fi
 fi
 

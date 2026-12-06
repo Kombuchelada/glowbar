@@ -5,6 +5,13 @@
 <h1 align="center">Glowbar</h1>
 
 <p align="center">
+  <a href="https://github.com/Kombuchelada/glowbar/actions/workflows/ci.yml"><img src="https://github.com/Kombuchelada/glowbar/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
+  <a href="https://github.com/Kombuchelada/glowbar/releases/latest"><img src="https://img.shields.io/github/v/release/Kombuchelada/glowbar" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/Kombuchelada/glowbar" alt="License: MIT"></a>
+  <img src="https://img.shields.io/badge/macOS-14%2B-blue" alt="macOS 14 or later">
+</p>
+
+<p align="center">
   <b>Control the RGB lighting on GIGABYTE AORUS monitors from macOS.</b><br>
   A native menu bar app for the monitor's LED light bar: a Mac alternative to the lighting page of GIGABYTE Control Center, which only runs on Windows.
 </p>
@@ -17,9 +24,10 @@
 </p>
 
 GIGABYTE doesn't make a Mac version of GIGABYTE Control Center (GCC), RGB Fusion or OSD
-Sidekick, so on a Mac there's no way to change the LED lighting on an AORUS FO32U2P or a
-similar AORUS FO-series OLED monitor. Glowbar talks to the monitor's lighting controller
-directly over USB.
+Sidekick, so on a Mac there's no way to change or turn off the monitor LED lights on an AORUS
+FO32U2P or a similar AORUS FO-series OLED monitor. Glowbar is an RGB Fusion and Control Center
+alternative for Mac that handles the lighting: it talks to the monitor's lighting controller
+directly over USB. More at [kombuchelada.github.io/glowbar](https://kombuchelada.github.io/glowbar/).
 
 ## Features
 
@@ -41,6 +49,8 @@ directly over USB.
 | Monitor | Status |
 | --- | --- |
 | AORUS FO32U2P | ✅ Tested: all 16 effects work |
+| AORUS FO32U2 | **Untested.** Its user manual, shared with the FO32U2P, lists the same light bar settings |
+| AORUS FO27Q3 | **Untested.** Its user manual, shared with the FO32U2P, lists the same light bar settings |
 | Other AORUS FO-series monitors | Probably. Glowbar checks the monitor's firmware and only sends commands if it uses the FO-series command set |
 | AORUS monitors with older lighting firmware | ❌ Not yet. They use a different command set; Glowbar detects this and sends nothing |
 
@@ -142,6 +152,9 @@ describes the commands and every effect's parameters.
 The protocol encoder is a small, dependency-free Swift library (`GlowbarKit`) with tests
 that pin every report's bytes.
 
+Why Glowbar sends your settings again on every reconnect, even when nothing changed:
+[The monitor that turned its lights back on every 30 seconds](https://kombuchelada.github.io/glowbar/posts/standby-usb-power-cycle/).
+
 ## FAQ
 
 **Does GIGABYTE Control Center work on macOS?**
@@ -161,6 +174,15 @@ isn't the FO-series type it expects. Still, this is an unofficial tool, so use i
 Scanner, Expand, Wave, Color Cycle, Recover, Color Stack and Color Rain use colors built into
 the monitor's firmware.
 
+## How it's built
+
+Glowbar is built by directing AI coding agents. Each change starts as a spec in a GitHub
+issue, with acceptance criteria and testing decisions. Agents implement it in isolated git
+worktrees, review each other's work, and open a PR that CI has to pass. The maintainer makes
+the product decisions, checks the results on a real monitor, and signs and ships the
+releases. [docs/HOW_IT_WAS_BUILT.md](docs/HOW_IT_WAS_BUILT.md) walks through the workflow
+with real issues and PRs, and [docs/adr](docs/adr/README.md) records the design decisions.
+
 ## Development
 
 ```sh
@@ -173,6 +195,18 @@ swift test
 `Sources/`, including the app and the CLI. CI runs the same script and shows its report in
 the job summary.
 
+CI also checks formatting, the workflows and the app bundle. To run the same checks locally
+(`brew install actionlint` first):
+
+```sh
+./scripts/lint.sh             # swift format lint --strict; --fix reformats in place
+actionlint                    # GitHub Actions workflows
+./scripts/build-app.sh && ./scripts/check-app.sh --adhoc build/Glowbar.app
+```
+
+`scripts/lint.sh` should use the same `swift format` as CI (Xcode 27.2, `swift format
+--version` 6.4.4). Another version may format some lines differently.
+
 | Path | What it is |
 | --- | --- |
 | `Sources/GlowbarKit` | Protocol encoder (`LightingProtocol.swift`), IOKit HID transport (`MonitorLighting.swift`), saved settings with restore, retry and debounce (`LightingSession.swift`), and the Home Assistant MQTT bridge (`HomeAssistantBridge.swift`, `HomeAssistant.swift`, `MQTTClient.swift`, `MQTTConnection.swift`, `MQTTPacket.swift`) |
@@ -182,23 +216,17 @@ the job summary.
 
 ### Releases
 
-Releases are signed with Developer ID Application and Developer ID Installer certificates
-and notarized. With both certificates in your keychain and notarization credentials saved via
-`xcrun notarytool store-credentials <profile>`:
+Releases are published by the [Release workflow](.github/workflows/release.yml) when a
+`v<version>` tag is pushed. It builds the app, signs it with Developer ID Application and
+Developer ID Installer certificates, notarizes the zip and the installer package, creates the
+GitHub release with its notes from [CHANGELOG.md](CHANGELOG.md), and opens a pull request that
+updates the Homebrew cask. Running it by hand from the Actions tab is a dry run that only builds
+and packages. [docs/RELEASING.md](docs/RELEASING.md) has the steps for cutting a release, the
+secrets the workflow needs and how to build a release locally.
 
-```sh
-SIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" \
-INSTALLER_IDENTITY="Developer ID Installer: Your Name (TEAMID)" \
-NOTARY_PROFILE=<profile> ./scripts/build-app.sh --notarize --pkg
-```
-
-This builds, signs the app and the CLI with the hardened runtime, notarizes, staples the
-ticket and writes `build/Glowbar-<version>.zip`, printing the values for the Homebrew cask.
-`--pkg` also wraps the app in `build/Glowbar-<version>.pkg` with `scripts/make-pkg.sh`,
-notarized and stapled too. The installer always installs into `/Applications`, for all users,
-then links the CLI into `/usr/local/bin` (never replacing an unrelated file there) and opens
-Glowbar for the user at the screen (`Resources/pkg/postinstall`). Attach both files to the
-GitHub release.
+The installer package (`scripts/make-pkg.sh`) always installs into `/Applications`, for all
+users, then links the CLI into `/usr/local/bin` (never replacing an unrelated file there) and
+opens Glowbar for the user at the screen (`Resources/pkg/postinstall`).
 
 Contributions are welcome, especially compatibility reports and support for more AORUS monitors.
 
