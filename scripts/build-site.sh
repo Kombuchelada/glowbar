@@ -24,7 +24,7 @@ cp -R "$root/site/." "$out/"
 for image in icon.png panel-light.png panel-dark.png social-preview.png; do
   cp "$root/docs/images/$image" "$out/images/"
 done
-# icon.png has an opaque white background; the SVG is transparent for the header and favicon.
+# The SVG is the header image and the favicon; icon.png covers browsers without SVG favicons.
 cp "$root/assets/icon.svg" "$out/images/"
 
 echo "Site written to $out"
