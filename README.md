@@ -9,6 +9,7 @@
   <a href="https://github.com/Kombuchelada/glowbar/releases/latest"><img src="https://img.shields.io/github/v/release/Kombuchelada/glowbar" alt="Latest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/Kombuchelada/glowbar" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/macOS-14%2B-blue" alt="macOS 14 or later">
+  <a href="https://github.com/jaywcjlove/awesome-mac#menu-bar-tools"><img src="https://awesome.re/mentioned-badge.svg" alt="Mentioned in Awesome Mac"></a>
 </p>
 
 <p align="center">
