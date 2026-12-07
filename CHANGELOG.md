@@ -9,6 +9,16 @@ version before tagging it (see [docs/RELEASING.md](docs/RELEASING.md)).
 
 ## [Unreleased]
 
+## [1.1.6] - 2026-12-06
+
+### Changed
+
+- New app icon: the light bar and its glow sit above the monitor, where the bar is on the real monitor.
+
+### Fixed
+
+- The app icon had an opaque white square behind its rounded corners in the Dock and Finder; the corners are now transparent.
+
 ## [1.1.5] - 2026-12-06
 
 ### Added
@@ -69,7 +79,8 @@ version before tagging it (see [docs/RELEASING.md](docs/RELEASING.md)).
 - Menu bar app for the LED light bar on AORUS FO-series monitors, talking to the monitor's lighting controller over USB, with all 16 built-in effects and color, speed and brightness controls.
 - `glowbar` command-line tool to list the controller, read its firmware version and set effects.
 
-[Unreleased]: https://github.com/Kombuchelada/glowbar/compare/v1.1.5...HEAD
+[Unreleased]: https://github.com/Kombuchelada/glowbar/compare/v1.1.6...HEAD
+[1.1.6]: https://github.com/Kombuchelada/glowbar/compare/v1.1.5...v1.1.6
 [1.1.5]: https://github.com/Kombuchelada/glowbar/compare/v1.1.4...v1.1.5
 [1.1.4]: https://github.com/Kombuchelada/glowbar/compare/v1.1.3...v1.1.4
 [1.1.3]: https://github.com/Kombuchelada/glowbar/compare/v1.1.2...v1.1.3
