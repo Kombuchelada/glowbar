@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Ask a question
+    url: https://github.com/Kombuchelada/kombuchelada.github.io/discussions
+    about: Questions, ideas and "is this supposed to happen?" go here. One forum covers all my projects.
+  - name: Get help without a GitHub account
+    url: https://kombuchelada.github.io/#help
+    about: Email and the other ways to reach me.
