@@ -8,12 +8,14 @@
     <link rel="canonical" href="https://kombuchelada.github.io/glowbar/posts/standby-usb-power-cycle/">
     <meta name="author" content="Kombuchelada">
     <meta name="color-scheme" content="light dark">
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#101217" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#e7eaee" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#131619" media="(prefers-color-scheme: dark)">
     <link rel="icon" type="image/svg+xml" href="../../images/icon.svg">
     <link rel="icon" type="image/png" href="../../images/icon.png">
     <link rel="apple-touch-icon" href="../../images/icon.png">
-    <link rel="stylesheet" href="../../style.css">
+    <link rel="preload" href="../../kit/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="../../kit/kombuchelada.css">
+    <link rel="stylesheet" href="../../site.css">
 
     <meta property="og:type" content="article">
     <meta property="og:site_name" content="Glowbar">
@@ -59,35 +61,21 @@
     </script>
   </head>
   <body>
-    <a class="skip" href="#main">Skip to content</a>
-    <header class="site-header">
-      <div class="wrap header-row">
-        <a class="brand" href="../../">
-          <img src="../../images/icon.svg" width="44" height="44" alt="">
-          <span>Glowbar</span>
-        </a>
-        <nav aria-label="Sections">
-          <ul>
-            <li><a href="../../#features">Features</a></li>
-            <li><a href="../../#install">Install</a></li>
-            <li><a href="../../#monitors">Monitors</a></li>
-            <li><a href="../../#faq">FAQ</a></li>
-            <li><a href="https://github.com/Kombuchelada/glowbar">GitHub</a></li>
-          </ul>
-        </nav>
-      </div>
-      <div class="lightbar" aria-hidden="true"></div>
-    </header>
+    <a class="k-skip" href="#main">Skip to content</a>
+    <header class="k-family"><div class="k-wrap"><a class="k-mark" href="https://kombuchelada.github.io/">Kombuchelada</a>
+      <nav aria-label="Kombuchelada"><a class="k-hide-m" href="https://kombuchelada.github.io/#projects">All projects</a><a href="https://kombuchelada.github.io/#help">Get help</a><a href="https://ko-fi.com/captain_dan">Support on Ko-fi</a></nav></div></header>
+    <header class="k-pbar"><div class="k-wrap"><a class="k-pname" href="../../"><img class="icon" src="../../images/icon.svg" width="38" height="38" alt="">Glowbar</a>
+      <nav aria-label="Sections"><a href="../../#features">Features</a><a href="../../#install">Install</a><a href="../../#monitors">Monitors</a><a href="../../#faq">FAQ</a><a href="https://github.com/Kombuchelada/glowbar">GitHub</a></nav></div></header>
 
-    <main id="main">
-      <article class="wrap prose">
+    <main id="main" class="k-wrap">
+      <article class="k-prose">
         <h1>The monitor that turned its lights back on every 30 seconds</h1>
-        <p class="byline">
+        <p class="k-meta">
           By <a href="https://github.com/Kombuchelada">Kombuchelada</a> ·
           <time datetime="2026-12-06">December 6, 2026</time>
         </p>
 
-        <p class="lead">
+        <p class="k-lede">
           Glowbar is my Mac menu bar app for the LED light bar on AORUS monitors. I set my bar to
           Off, and it kept lighting up at night. The code looked fine, and the bug wasn't really in
           it: it was in what the monitor does while the Mac's display sleeps. This is how an AI
@@ -311,26 +299,15 @@
       </article>
     </main>
 
-    <footer class="site-footer">
-      <div class="wrap">
-        <p>
-          Questions or a bug? <a href="https://kombuchelada.github.io">Help and my other projects</a>.
-          Find it useful? <a href="https://ko-fi.com/captain_dan">Support this project on Ko-fi</a>.
-        </p>
-        <p>
-          Visits are counted anonymously with <a href="https://www.cloudflare.com/web-analytics/">Cloudflare Web Analytics</a>, without cookies.
-        </p>
-        <p>
-          Glowbar is an independent project. It isn't affiliated with, endorsed by or supported by
-          GIGABYTE Technology Co., Ltd. GIGABYTE, AORUS and GIGABYTE Control Center are trademarks of
-          their owners and are used here only to describe compatibility.
-        </p>
-        <p>
-          Released under the
-          <a href="https://github.com/Kombuchelada/glowbar/blob/main/LICENSE">MIT License</a>.
-        </p>
+    <footer class="k-foot"><div class="k-wrap">
+      <div><strong>Kombuchelada</strong><br>Glowbar is one of a dozen small, free tools.</div>
+      <div class="k-links"><a href="https://github.com/Kombuchelada/kombuchelada.github.io/discussions">Ask a question</a><a href="https://github.com/Kombuchelada/glowbar/issues/new/choose">Report a bug</a><a href="https://ko-fi.com/captain_dan">Support on Ko-fi</a><a href="https://kombuchelada.github.io/">All projects</a></div>
+      <div class="k-notes">
+        <p>Free and open source, released under the <a href="https://github.com/Kombuchelada/glowbar/blob/main/LICENSE">MIT License</a>.</p>
+        <p>Glowbar is an independent project. It isn't affiliated with, endorsed by or supported by GIGABYTE Technology Co., Ltd. GIGABYTE, AORUS and GIGABYTE Control Center are trademarks of their owners and are used here only to describe compatibility.</p>
+        <p>Visits are counted anonymously with <a href="https://www.cloudflare.com/web-analytics/">Cloudflare Web Analytics</a>, without cookies.</p>
       </div>
-    </footer>
+    </div></footer>
     <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "db69011cd27e475a91346038a0aadecf"}'></script><!-- End Cloudflare Web Analytics -->
   </body>
 </html>

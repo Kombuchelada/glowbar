@@ -1,0 +1,60 @@
+/* Glowbar site: only what the shared kit (kit/kombuchelada.css) doesn't cover.
+   Every page links it after the kit: the landing page as "site.css", a nested page
+   (such as posts/<slug>/index.html) as "../../site.css". Colors come from kit tokens,
+   so light and dark both work. Meaning never rides on color alone. */
+
+/* The rainbow LED strip on Glowbar's icon. It paints only the plate's top band. */
+:root {
+  --accent: linear-gradient(90deg, #ff3b30, #ff9500, #ffcc00, #34c759, #007aff, #af52de);
+}
+
+/* The icon is drawn on the macOS icon grid, with a transparent margin around its tile and
+   its own rim. Enlarge it so the tile fills the kit's icon box, and drop the kit's hairline
+   ring, which would otherwise circle the empty margin. */
+.k-pname img.icon { width: 38px; height: 38px; margin: -4px; border-radius: 0; box-shadow: none; }
+.k-plate-head img.icon { width: 64px; height: 64px; margin: -6px; border-radius: 0; box-shadow: none; }
+
+/* Seven feature cells: the last one fills the rest of the second row instead of leaving
+   empty cells. */
+@media (min-width: 761px) {
+  .k-cells.cells-7 > :last-child { grid-column: span 2; }
+}
+
+/* Code blocks and paragraphs inside cells (the install methods). */
+.k-cells pre { margin: .75rem 0; font-size: .82rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.k-cells h3 + p, .k-cells pre + p { margin-top: 0; }
+.k-cells p + p { margin-top: .6rem; }
+
+/* Long-form figures, captions and rules. */
+.k-prose figure { margin: 2rem 0; }
+.k-prose figcaption { font-size: .9rem; color: var(--graphite); margin-top: .75rem; }
+.k-prose hr { border: 0; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+.k-prose li + li { margin-top: .4rem; }
+.k-prose p, .k-prose li { overflow-wrap: break-word; }
+
+/* Diagrams: inline SVG drawn with the page's text colors, so they follow light and dark.
+   On and off are told apart by fill (solid or empty), never by hue.
+   Font sizes are in viewBox units, so they scale with the drawing. */
+.timeline { display: block; width: 100%; max-width: 36rem; height: auto; font-family: var(--f); font-size: 19px; }
+.timeline .tl-label { fill: var(--ink); font-weight: 600; }
+.timeline .tl-note { fill: var(--graphite); font-size: 17px; }
+.timeline .tl-track { fill: none; stroke: var(--graphite); stroke-width: 1.5; }
+.timeline .tl-on { fill: var(--ink); }
+.timeline .tl-guide { stroke: var(--graphite); stroke-dasharray: 4 4; }
+.timeline .tl-axis { stroke: var(--graphite); }
+
+/* A paragraph that follows a cell panel inside a section. */
+.k-sec > .k-cells + p { margin-top: 1.25rem; }
+
+/* Long inline code (paths) wraps instead of pushing the page sideways on phones. */
+.k-sec p, .k-sec li, .k-cells p { overflow-wrap: break-word; }
+
+/* The light and dark panel screenshots. A hairline that follows the panel's rounded corners
+   keeps the dark panel's edge visible on a dark plate. */
+.k-visual-row.shots img { display: block; width: 100%; border-radius: 3.75% / 2.26%; box-shadow: 0 0 0 1px var(--rule); }
+
+/* They stay side by side on phones, as a pair. */
+@media (max-width: 760px) {
+  .k-visual-row.shots { flex-wrap: nowrap; gap: 1rem; }
+  .k-visual-row.shots > figure { flex: 1 1 0; min-width: 0; }
+}
