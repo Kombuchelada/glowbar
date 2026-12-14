@@ -237,6 +237,14 @@ Glowbar is an independent project. It isn't affiliated with, endorsed by or supp
 GIGABYTE Technology Co., Ltd. GIGABYTE, AORUS and GIGABYTE Control Center are trademarks of
 their owners and are used here only to describe compatibility.
 
+## Support
+
+- **Questions and ideas:** ask in [Discussions](https://github.com/Kombuchelada/kombuchelada.github.io/discussions), one forum for all my projects.
+- **Bugs:** [open an issue](https://github.com/Kombuchelada/glowbar/issues/new/choose).
+- **No GitHub account:** [other ways to reach me](https://kombuchelada.github.io/#help).
+
+If Glowbar is useful to you, you can [support my work on Ko-fi](https://ko-fi.com/captain_dan).
+
 ## License
 
 [MIT](LICENSE)
