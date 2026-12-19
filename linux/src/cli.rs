@@ -6,8 +6,11 @@ pub const USAGE: &str = "\
 Usage:
   glowbar list                        Find lighting controllers (no USB traffic)
   glowbar info                        Query controller identity (read-only)
-  glowbar set <effect> [options]      Apply an effect
+  glowbar set <effect> [options]      Apply an effect and save it
       --color RRGGBB   --speed 1-6   --brightness 1-10
+  glowbar restore                     Send the saved settings again
+  glowbar daemon                      Keep running, and send the saved settings every time
+                                      the monitor connects
   glowbar effects                     List effect names";
 
 #[derive(Debug, PartialEq, Eq)]
@@ -15,6 +18,8 @@ pub enum Command {
     List,
     Info,
     Set(LightingSettings),
+    Restore,
+    Daemon,
     Effects,
 }
 
@@ -23,9 +28,11 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
     let (command, rest) = args.split_first().ok_or(USAGE)?;
     match command.as_str() {
         "set" => parse_set(rest).map(Command::Set),
-        "list" | "info" | "effects" if !rest.is_empty() => Err(format!("{command} takes no arguments\n{USAGE}")),
+        "list" | "info" | "restore" | "daemon" | "effects" if !rest.is_empty() => Err(format!("{command} takes no arguments\n{USAGE}")),
         "list" => Ok(Command::List),
         "info" => Ok(Command::Info),
+        "restore" => Ok(Command::Restore),
+        "daemon" => Ok(Command::Daemon),
         "effects" => Ok(Command::Effects),
         _ => Err(USAGE.to_owned()),
     }

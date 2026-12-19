@@ -25,8 +25,11 @@ fn set_without_options_uses_the_defaults() {
 fn the_other_commands_take_no_arguments() {
     assert_eq!(parse(&args("list")), Ok(Command::List));
     assert_eq!(parse(&args("info")), Ok(Command::Info));
+    assert_eq!(parse(&args("restore")), Ok(Command::Restore));
+    assert_eq!(parse(&args("daemon")), Ok(Command::Daemon));
     assert_eq!(parse(&args("effects")), Ok(Command::Effects));
     assert!(parse(&args("info --color FF0000")).is_err());
+    assert!(parse(&args("restore meteor")).is_err());
 }
 
 #[test]

@@ -11,7 +11,7 @@ version before tagging it (see [docs/RELEASING.md](docs/RELEASING.md)).
 
 ### Added
 
-- A preview of Glowbar for Linux: the `glowbar` command-line tool, built from source in `linux/` ([docs/LINUX.md](docs/LINUX.md)). It has no tray icon, background service or Home Assistant support yet.
+- A preview of Glowbar for Linux: the `glowbar` command-line tool and a background service that sends your settings again whenever the monitor reconnects, built from source in `linux/` ([docs/LINUX.md](docs/LINUX.md)). It has no tray icon or Home Assistant support yet.
 
 ## [1.1.6] - 2026-12-06
 

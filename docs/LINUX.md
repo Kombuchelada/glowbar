@@ -5,8 +5,8 @@ to the same lighting controller with the same reports as the Mac app
 ([PROTOCOL.md](PROTOCOL.md)), over the kernel's hidraw interface, so it works the same under
 X11 and Wayland and on any desktop.
 
-It's a preview. The command-line tool is here; a background service that sends your settings
-again when the monitor reconnects, a tray icon and Home Assistant support are not yet.
+It's a preview. The command-line tool and a background service that sends your settings again
+when the monitor reconnects are here; a tray icon and Home Assistant support are not yet.
 [ADR 0007](adr/0007-linux-tool-in-rust.md) has the design.
 
 ## Requirements
@@ -45,17 +45,49 @@ glowbar effects                                # list effect names
 glowbar set staticColor --color FF4200 --brightness 10
 glowbar set rainbowWave --speed 4
 glowbar set off
+glowbar restore                                # send the saved settings again
 ```
 
 Speed is 1–6 and brightness is 1–10. The effect names and options are the same as the Mac
 CLI's.
 
+`glowbar set` saves what it applies in `~/.config/glowbar/settings.conf` (under
+`$XDG_CONFIG_HOME` if you set it). It saves them even when the monitor isn't connected.
+
 `glowbar list` only reads `/sys`, so it works before the udev rule is installed. If `info` or
 `set` says it has no permission to open `/dev/hidrawN`, the rule isn't in effect yet.
 
-The light bar forgets its effect whenever the monitor cuts power to its USB section, which it
-does while the display sleeps. Until the background service exists, run `glowbar set` again
-after that.
+## Keep your settings when the monitor reconnects
+
+The light bar forgets its effect whenever the monitor cuts power to its USB section: when it's
+unplugged or switched to another computer, and over and over while the display sleeps. It
+comes back showing its factory effect. `glowbar daemon` stays running and sends the saved
+settings every time the controller appears. To run it whenever you're logged in:
+
+```sh
+mkdir -p ~/.config/systemd/user
+cp linux/systemd/glowbar.service ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now glowbar
+```
+
+The unit expects the binary where `cargo install` put it, `~/.cargo/bin/glowbar`. It only
+sends something when the controller appears, and nothing at all until `glowbar set` has saved
+settings.
+
+`journalctl --user -u glowbar` shows a line for every time it sent the settings. That log is
+the way to tell that it works: pulling the USB cable doesn't make the light bar forget its
+effect (the monitor still powers it), so the bar looks the same before and after.
+
+The settings go out as soon as udev has handed the device to you. When the monitor's whole
+USB hub comes back at once, that can be two or three seconds after the controller appears.
+
+To stop and remove it:
+
+```sh
+systemctl --user disable --now glowbar
+rm ~/.config/systemd/user/glowbar.service
+```
 
 ## Development
 
@@ -67,4 +99,5 @@ cargo test
 ```
 
 The tests stay off USB: they check report bytes against
-[protocol-vectors.txt](protocol-vectors.txt) and drive the session through a fake transport.
+[protocol-vectors.txt](protocol-vectors.txt), drive the session through a fake transport, and
+point the device-node watcher at a scratch directory.
