@@ -267,7 +267,7 @@ fn text_is_drawn_where_egui_puts_it() {
 }
 
 #[test]
-fn the_panel_shows_each_named_color_on_a_button_of_its_own() {
+fn the_panel_shows_each_named_color_as_a_disc_of_its_own() {
     let size = window::size();
     let settings = LightingSettings::new(Effect::StaticColor);
     for scale in [1.0, 2.0] {
@@ -275,17 +275,18 @@ fn the_panel_shows_each_named_color_on_a_button_of_its_own() {
         let rows = drawn(size, scale, |ui| {
             panel.ui(ui);
         });
-        // A color's button is a third of the panel wide and 28 points high, less its
-        // rounded corners and the name written on it.
-        let button = (window::WIDTH / 3.0 * 28.0 * scale * scale) as usize;
+        // A color's disc is 22 points across, less the hairline around its rim.
+        let disc = (std::f32::consts::PI * 10.0 * 10.0 * scale * scale) as usize;
         for (name, color) in COLOR_PRESETS {
             let fill = u32::from(color.red) << 16 | u32::from(color.green) << 8 | u32::from(color.blue);
             let filled = rows.iter().flatten().filter(|&&pixel| pixel == fill).count();
-            // White is also what the bright text and outlines are drawn in.
-            let most = if name == "White" { button * 3 } else { button };
-            // The chosen color shows twice: on its button and in the swatch beside Any color.
-            let most = if color == settings.color { most * 2 } else { most };
-            assert!((button * 3 / 4..=most).contains(&filled), "{filled} pixels of {name} at scale {scale}, for a button of {button}");
+            // A color is also wherever the strip of hues passes through it, and red is the
+            // strip's round end.
+            let most = disc * 2;
+            // White is also what's drawn on the chosen effect's tile, and the chosen color
+            // shows again in the square beside the hex field and on the strip's handle.
+            let most = if name == "White" || color == settings.color { most * 2 } else { most };
+            assert!((disc * 3 / 4..=most).contains(&filled), "{filled} pixels of {name} at scale {scale}, for a disc of {disc}");
         }
     }
 }

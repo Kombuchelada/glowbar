@@ -33,7 +33,7 @@ fn main() -> Result<(), String> {
     let context = Context::default();
     context.set_theme(theme);
     let mut textures = Textures::default();
-    // Twice, as the window is: the first pass finds how wide the grids' columns are.
+    // Twice: the panel asks for its typeface in the first pass and has it in the second.
     for _ in 0..2 {
         let mut input = RawInput { screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), size)), ..Default::default() };
         input.viewports.entry(ViewportId::ROOT).or_default().native_pixels_per_point = Some(scale);

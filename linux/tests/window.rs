@@ -3,7 +3,7 @@
 #![cfg(feature = "window")]
 
 use egui::accesskit::Role;
-use egui::{Context, RawInput, Vec2};
+use egui::{Context, RawInput, Vec2, pos2, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use glowbar::protocol::{Effect, LightingSettings, Rgb};
@@ -81,7 +81,7 @@ fn a_color_typed_as_hex_applies_once_it_reads_as_a_color() {
 fn the_settings_an_effect_ignores_are_switched_off() {
     // Static has a color and a brightness but no speed.
     let harness = window(STATIC);
-    assert!(!is_disabled(&harness, "Blue") && !is_disabled(&harness, "Hex"));
+    assert!(!is_disabled(&harness, "Blue") && !is_disabled(&harness, "Hex") && !slider_is_disabled(&harness, "Hue"));
     assert!(slider_is_disabled(&harness, "Speed") && !slider_is_disabled(&harness, "Brightness"));
 
     // Pulse has a color and a speed but no brightness.
@@ -91,7 +91,7 @@ fn the_settings_an_effect_ignores_are_switched_off() {
 
     // Wave has its own colors.
     let harness = window(LightingSettings { effect: Effect::RainbowWave, ..STATIC });
-    assert!(is_disabled(&harness, "Blue") && is_disabled(&harness, "Hex"));
+    assert!(is_disabled(&harness, "Blue") && is_disabled(&harness, "Hex") && slider_is_disabled(&harness, "Hue"));
 
     // Off has nothing to set, but the effects stay available to turn it back on.
     let harness = window(LightingSettings { effect: Effect::Off, ..STATIC });
@@ -109,6 +109,44 @@ fn the_sliders_set_speed_and_brightness() {
     harness.get_by_role_and_label(Role::Slider, "Brightness").set_value_accesskit(4.0);
     harness.run();
     assert_eq!(harness.state().panel.settings, LightingSettings { effect: Effect::Meteor, speed: 6, brightness: 4, ..STATIC });
+}
+
+#[test]
+fn the_strip_of_hues_sets_a_fully_saturated_color() {
+    // Hues are told to assistive technology in degrees around the color wheel.
+    let mut harness = window(STATIC);
+    harness.get_by_role_and_label(Role::Slider, "Hue").set_value_accesskit(120.0);
+    harness.run();
+    assert_eq!(harness.state().panel.settings, LightingSettings { color: Rgb { red: 0, green: 255, blue: 0 }, ..STATIC });
+    assert_eq!(harness.state().requests, [Request::Changed]);
+
+    harness.get_by_role_and_label(Role::Slider, "Hue").set_value_accesskit(240.0);
+    harness.run();
+    assert_eq!(harness.state().panel.settings.color, Rgb { red: 0, green: 0, blue: 255 });
+}
+
+#[test]
+fn a_slider_goes_where_the_pointer_holds_it() {
+    let mut harness = window(LightingSettings { effect: Effect::Meteor, ..STATIC });
+    // Three quarters of the way along Speed's six marks, the nearest is the fifth.
+    let speed = harness.get_by_role_and_label(Role::Slider, "Speed").rect();
+    let held = speed.left_center() + vec2(speed.width() * 0.75, 0.0);
+    harness.drag_at(held);
+    harness.run();
+    harness.drop_at(held);
+    harness.run();
+    assert_eq!(harness.state().panel.settings, LightingSettings { effect: Effect::Meteor, speed: 5, ..STATIC });
+
+    // The strip's handle is as wide as the strip is high, and its middle travels from half
+    // of that inside one end to half inside the other. A third of the way along is green.
+    let hue = harness.get_by_role_and_label(Role::Slider, "Hue").rect();
+    let third = pos2(hue.left() + hue.height() / 2.0 + (hue.width() - hue.height()) / 3.0, hue.center().y);
+    harness.drag_at(third);
+    harness.run();
+    harness.drop_at(third);
+    harness.run();
+    let Rgb { red, green, blue } = harness.state().panel.settings.color;
+    assert!(red <= 2 && green == 255 && blue <= 2, "{red} {green} {blue} is not green");
 }
 
 #[test]
