@@ -1,0 +1,18 @@
+[package]
+name = "glowbar"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Controls the LED light bar on AORUS FO-series monitors from Linux"
+license = "MIT"
+repository = "https://github.com/Kombuchelada/glowbar"
+publish = false
+
+[dependencies]
+libc = "0.2"
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }

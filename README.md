@@ -103,6 +103,11 @@ cd glowbar
 ./scripts/build-app.sh --install   # builds build/Glowbar.app and copies it to ~/Applications
 ```
 
+### Linux (preview)
+
+A Linux version of the `glowbar` command-line tool builds from `linux/` with a Rust toolchain.
+It has no tray icon or background service yet. See [docs/LINUX.md](docs/LINUX.md).
+
 ## Usage
 
 Click the light-strip icon in the menu bar. Pick an effect, then adjust color, speed and
@@ -151,7 +156,8 @@ that takes 64-byte HID feature reports. Each change is an effect report followed
 describes the commands and every effect's parameters.
 
 The protocol encoder is a small, dependency-free Swift library (`GlowbarKit`) with tests
-that pin every report's bytes.
+that pin every report's bytes. The Linux tool has its own encoder in Rust, and both are
+tested against the same list of reports ([docs/protocol-vectors.txt](docs/protocol-vectors.txt)).
 
 Why Glowbar sends your settings again on every reconnect, even when nothing changed:
 [The monitor that turned its lights back on every 30 seconds](https://kombuchelada.github.io/glowbar/posts/standby-usb-power-cycle/).
