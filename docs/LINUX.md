@@ -5,8 +5,8 @@ to the same lighting controller with the same reports as the Mac app
 ([PROTOCOL.md](PROTOCOL.md)), over the kernel's hidraw interface, so it works the same under
 X11 and Wayland and on any desktop.
 
-It's a preview. The command-line tool, a tray icon, and a background service that sends your
-settings again when the monitor reconnects are here; Home Assistant support is not yet.
+It's a preview: the command-line tool, a tray icon, a background service that sends your
+settings again when the monitor reconnects, and the light bar as a light in Home Assistant.
 [ADR 0007](adr/0007-linux-tool-in-rust.md) has the design.
 
 ## Requirements
@@ -25,8 +25,9 @@ cd glowbar
 cargo install --path linux    # puts glowbar in ~/.cargo/bin
 ```
 
-`cargo install --path linux --no-default-features` leaves the tray icon out, and with it
-every dependency but `libc`.
+`cargo install --path linux --no-default-features` leaves the tray icon and Home Assistant
+out, and with them every dependency but `libc`. Add `--features tray` or
+`--features home-assistant` to keep one of them.
 
 ### Let your user open the controller
 
@@ -51,6 +52,7 @@ glowbar set staticColor --color FF4200 --brightness 10
 glowbar set rainbowWave --speed 4
 glowbar set off
 glowbar restore                                # send the saved settings again
+glowbar home-assistant                         # check the connection to Home Assistant's broker
 ```
 
 Speed is 1–6 and brightness is 1–10. The effect names and options are the same as the Mac
@@ -113,6 +115,53 @@ systemctl --user disable --now glowbar
 rm ~/.config/systemd/user/glowbar.service
 ```
 
+## Home Assistant
+
+With an MQTT broker named in `~/.config/glowbar/home-assistant.conf`, the service (`glowbar
+daemon` or `glowbar tray`) shows the light bar in Home Assistant as a light with on/off,
+brightness, color and the effect list, plus a Speed number. It's the same device the Mac app
+publishes, so [HOME_ASSISTANT.md](HOME_ASSISTANT.md) describes the entities, and what you
+need on the Home Assistant side: the MQTT integration, and a broker such as the Mosquitto
+add-on.
+
+```sh
+install -m 600 /dev/null ~/.config/glowbar/home-assistant.conf    # only you can read it
+```
+
+Then put the broker in it:
+
+```text
+host = homeassistant.local
+username = glowbar
+password = the broker login's password
+```
+
+`host` is all it needs. The others are `port` (1883, or 8883 with TLS), `tls = yes` for a
+broker whose certificate your system trusts, `username` and `password` (everything after
+the `=`), and `discovery_prefix` if your Home Assistant doesn't use `homeassistant`.
+
+`glowbar home-assistant` tries the connection once and says what went wrong if it fails. It
+doesn't touch the monitor. The running service picks up a change to the file by itself, and
+its log (`journalctl --user -u glowbar`) has a line for each time it connects or can't.
+
+What it does:
+
+- A change made in Home Assistant is saved to `settings.conf` and sent to the monitor like
+  any other change. A change made with `glowbar set` or the tray shows up in Home Assistant.
+- Turning the light on from Home Assistant brings back the effect it had before it was
+  turned off.
+- The light shows as unavailable when Glowbar isn't running or can't reach the broker, and
+  when the monitor isn't plugged in or its lighting can't be reached. Commands sent while
+  the monitor is away are still saved, and go out when it comes back.
+- An unreachable broker is retried quietly, after 2 seconds at first and then less often, up
+  to once a minute.
+- The light keeps its identity in Home Assistant through the ID in
+  `~/.config/glowbar/home-assistant-id`. Keep that file when you reinstall, or Home Assistant
+  sees a new device.
+
+Unlike the Mac app, it doesn't say goodbye before the computer sleeps: Home Assistant shows
+the light as unavailable once the broker has missed it for 45 seconds.
+
 ## Development
 
 ```sh
@@ -120,8 +169,11 @@ cd linux
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo test
-cargo clippy --all-targets --no-default-features -- -D warnings   # the build without the tray
+cargo clippy --all-targets --no-default-features -- -D warnings   # the build with libc alone
+cargo clippy --all-targets --no-default-features --features tray -- -D warnings
+cargo clippy --all-targets --no-default-features --features home-assistant -- -D warnings
 ../scripts/linux-tray-check.sh                                    # the tray, in a sandbox
+../scripts/linux-home-assistant-check.sh                          # Home Assistant, in a sandbox
 ```
 
 The tests stay off USB: they check report bytes against
@@ -129,3 +181,7 @@ The tests stay off USB: they check report bytes against
 point the watcher at scratch directories. `scripts/linux-tray-check.sh` runs the real
 `glowbar tray` on a private D-Bus session inside bubblewrap with an empty `/dev`, and checks
 the icon and menu it publishes and that choosing a menu option saves it.
+`scripts/linux-home-assistant-check.sh` runs the real `glowbar daemon` in the same kind of
+sandbox against a mosquitto broker in Docker, and checks what Home Assistant would see: the
+discovery messages, availability, state, what commands do, and what happens when the broker
+restarts, the password is wrong, or the certificate isn't trusted.

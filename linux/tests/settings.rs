@@ -62,3 +62,31 @@ fn a_file_it_cannot_use_is_an_error_not_missing_settings() {
     fs::write(&path, "speed = 60\n").expect("write");
     assert!(settings::load(&path).is_err());
 }
+
+#[test]
+fn turning_off_remembers_the_effect_that_was_showing() {
+    let path = scratch("last-lit").join("settings.conf");
+    // Nothing saved, so nothing was ever showing: Static is what turning on gives.
+    assert_eq!(settings::last_lit_effect(&path), Effect::StaticColor);
+
+    settings::save(&path, &BLUE_METEOR).expect("save");
+    assert_eq!(settings::last_lit_effect(&path), Effect::DoubleMeteor);
+
+    let off = LightingSettings { effect: Effect::Off, ..BLUE_METEOR };
+    settings::save(&path, &off).expect("turn off");
+    assert_eq!(settings::last_lit_effect(&path), Effect::DoubleMeteor);
+    assert_eq!(settings::load(&path).expect("load"), Some(off));
+
+    // Changed while off, such as the speed from Home Assistant: still remembered.
+    settings::save(&path, &LightingSettings { speed: 2, ..off }).expect("save while off");
+    assert_eq!(settings::last_lit_effect(&path), Effect::DoubleMeteor);
+
+    // A newer effect replaces the remembered one.
+    settings::save(&path, &LightingSettings { effect: Effect::Pulse, ..off }).expect("save");
+    settings::save(&path, &off).expect("turn off again");
+    assert_eq!(settings::last_lit_effect(&path), Effect::Pulse);
+
+    // Turned off by hand in an editor, which leaves no note of what was showing.
+    fs::write(&path, "effect = off\n").expect("edit");
+    assert_eq!(settings::last_lit_effect(&path), Effect::StaticColor);
+}

@@ -12,6 +12,7 @@ Usage:
   glowbar daemon                      Keep running, and send the saved settings every time
                                       the monitor connects or they change
   glowbar tray                        The same, with a tray icon to change them from
+  glowbar home-assistant              Check the connection to Home Assistant's broker
   glowbar effects                     List effect names";
 
 #[derive(Debug, PartialEq, Eq)]
@@ -22,6 +23,7 @@ pub enum Command {
     Restore,
     Daemon,
     Tray,
+    HomeAssistant,
     Effects,
 }
 
@@ -30,7 +32,7 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
     let (command, rest) = args.split_first().ok_or(USAGE)?;
     match command.as_str() {
         "set" => parse_set(rest).map(Command::Set),
-        "list" | "info" | "restore" | "daemon" | "tray" | "effects" if !rest.is_empty() => {
+        "list" | "info" | "restore" | "daemon" | "tray" | "home-assistant" | "effects" if !rest.is_empty() => {
             Err(format!("{command} takes no arguments\n{USAGE}"))
         }
         "list" => Ok(Command::List),
@@ -38,6 +40,7 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
         "restore" => Ok(Command::Restore),
         "daemon" => Ok(Command::Daemon),
         "tray" => Ok(Command::Tray),
+        "home-assistant" => Ok(Command::HomeAssistant),
         "effects" => Ok(Command::Effects),
         _ => Err(USAGE.to_owned()),
     }

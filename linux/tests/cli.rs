@@ -28,6 +28,7 @@ fn the_other_commands_take_no_arguments() {
     assert_eq!(parse(&args("restore")), Ok(Command::Restore));
     assert_eq!(parse(&args("daemon")), Ok(Command::Daemon));
     assert_eq!(parse(&args("tray")), Ok(Command::Tray));
+    assert_eq!(parse(&args("home-assistant")), Ok(Command::HomeAssistant));
     assert_eq!(parse(&args("effects")), Ok(Command::Effects));
     assert!(parse(&args("info --color FF0000")).is_err());
     assert!(parse(&args("restore meteor")).is_err());

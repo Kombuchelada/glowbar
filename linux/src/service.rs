@@ -60,6 +60,10 @@ pub fn run(path: &Path, mut report: impl FnMut(State)) -> Result<(), String> {
         fs::create_dir_all(directory).map_err(|error| format!("Could not make {}: {error}", directory.display()))?;
     }
     watcher.watch_settings(path).map_err(watching)?;
+    #[cfg(feature = "home-assistant")]
+    let home_assistant = crate::bridge::Bridge::start(path);
+    #[cfg(feature = "home-assistant")]
+    watcher.watch_home_assistant(home_assistant.config_path()).map_err(watching)?;
 
     let mut restorer = Restorer::new();
     // Why the latest try failed. A failure is logged only once the tries on it have stopped:
@@ -96,13 +100,24 @@ pub fn run(path: &Path, mut report: impl FnMut(State)) -> Result<(), String> {
         if nodes.is_empty() {
             problem = None;
         }
+        // Home Assistant shows the light as unavailable while nothing sent here would arrive.
+        #[cfg(feature = "home-assistant")]
+        home_assistant.monitor(!nodes.is_empty() && problem.is_none());
         report(State { connected: !nodes.is_empty(), problem: problem.clone() });
 
         let timeout = step.next_try.map(|at| at.saturating_duration_since(Instant::now()));
         for event in watcher.wait(timeout).map_err(watching)? {
             match event {
                 Event::Node(event) => restorer.note(&event),
-                Event::SettingsChanged => restorer.settings_changed(),
+                Event::SettingsChanged => {
+                    restorer.settings_changed();
+                    #[cfg(feature = "home-assistant")]
+                    home_assistant.settings_changed();
+                }
+                #[cfg(feature = "home-assistant")]
+                Event::HomeAssistantChanged => home_assistant.config_changed(),
+                #[cfg(not(feature = "home-assistant"))]
+                Event::HomeAssistantChanged => {}
             }
         }
     }

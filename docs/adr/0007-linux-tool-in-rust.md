@@ -19,7 +19,7 @@ again between desktops and between X11 and Wayland.
 
 - **A Rust crate in this repository,** `linux/`, building one `glowbar` binary: the
   command-line tool, `glowbar daemon`, the background service, and `glowbar tray`, the same
-  service with a tray icon. Home Assistant support comes later and builds on the same crate.
+  service with a tray icon. Either one also publishes the light bar to Home Assistant.
 - **The same layers as [0002](0002-pure-encoder-thin-transport.md):** `protocol.rs` is the
   pure encoder, `controller.rs` runs a session over a `FeatureReports` trait (the firmware
   check of [0003](0003-firmware-check-first.md) lives here), and `hidraw.rs` is the transport.
@@ -51,11 +51,26 @@ again between desktops and between X11 and Wayland.
   service in the same process sends them, so a slow controller can't freeze the menu.
 - **One service at a time,** held by a lock file in `$XDG_RUNTIME_DIR`: the tray icon or
   `glowbar daemon`, not both.
+- **Home Assistant sees the same device as from a Mac.** `home_assistant.rs` is a port of
+  `HomeAssistant.swift`: the same topics, discovery payloads, state and command handling,
+  and the two availability topics of [0005](0005-laptop-first-availability.md). The service
+  holds the broker connection on a thread of its own (`bridge.rs`). A command from Home
+  Assistant is only saved to the settings file, like a tray menu choice; the service loop
+  sends it. The effect to return to when the light is turned back on is a line in the
+  settings file, so it's right whoever turned the light off.
+- **The broker is named in a file,** `~/.config/glowbar/home-assistant.conf`, with the
+  password in it and the file readable by its owner only. There's no settings window to put
+  it in, and a keyring isn't there for a service that starts without a desktop. The service
+  watches the file, and `glowbar home-assistant` tries the connection once and reports.
+- **The device ID is a file in the same directory,** made up on first use. Home Assistant
+  knows the light by it, and a home directory outlives a reinstalled system where
+  `/etc/machine-id` doesn't.
 - **Crates are allowed, each one named here.** `libc`, for the ioctls, inotify and the lock.
   `ksni`, for the tray icon; it brings `zbus` and an async runtime, about 90 crates in all,
-  so it sits behind the `tray` feature (on by default) and a build without it depends on
-  `libc` alone. Home Assistant is expected to add an MQTT crate; add it to this list when it
-  lands. [0001](0001-no-dependencies.md) still governs the Swift package.
+  so it sits behind the `tray` feature. `rumqttc`, the MQTT client, and `serde_json`, for
+  the payloads; with `tokio` and `rustls` they are about 45 crates, behind the
+  `home-assistant` feature. Both features are on by default, and a build without them
+  depends on `libc` alone. [0001](0001-no-dependencies.md) still governs the Swift package.
 
 ## Alternatives rejected
 
@@ -74,6 +89,14 @@ again between desktops and between X11 and Wayland.
 - **A separate repository.** The interface spec and the vectors would then live apart from
   one of the two implementations they bind.
 
+- **Porting the Mac app's own MQTT client.** It's about 500 lines and has no TLS, which on
+  the Mac comes free with Network.framework. On Linux TLS means a TLS library either way,
+  and `rumqttc` brings one together with the keep-alive and reconnection that would
+  otherwise be ported and maintained twice.
+- **Telling Home Assistant before the computer sleeps,** as the Mac app does. It needs a
+  logind sleep inhibitor over D-Bus, which a build without the tray doesn't have. The
+  broker's will covers it, later: see the consequences.
+
 ## Consequences
 
 - A change to a report is made three times, in order: the Swift encoder, the vectors file
@@ -87,5 +110,11 @@ again between desktops and between X11 and Wayland.
 - With the service running, `glowbar set` reaches the controller twice: once from the
   command and once from the service seeing the file change. The second send repeats the
   first.
+- When the computer sleeps or drops off the network, Home Assistant shows the light as
+  unavailable only once the broker has heard nothing for one and a half keep-alive periods,
+  45 seconds. On the Mac that happens as the lid closes.
+- The connection to the broker is checked against a real broker by
+  `scripts/linux-home-assistant-check.sh`, which needs Docker and isn't run by CI. CI's
+  tests cover the messages and the files, not the connection.
 - The crate has its own version and isn't part of the Mac release
   ([RELEASING.md](../RELEASING.md)) yet.

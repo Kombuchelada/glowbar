@@ -6,6 +6,8 @@ use glowbar::hidraw::{ControllerNode, HidrawDevice};
 use glowbar::protocol::Effect;
 use glowbar::settings;
 
+#[cfg(feature = "home-assistant")]
+mod bridge;
 mod service;
 #[cfg(feature = "tray")]
 mod tray;
@@ -81,6 +83,10 @@ fn run(command: Command) -> Result<(), String> {
         }
         #[cfg(feature = "tray")]
         Command::Tray => tray::run()?,
+        #[cfg(feature = "home-assistant")]
+        Command::HomeAssistant => println!("{}", bridge::check(&service::settings_path()?)?),
+        #[cfg(not(feature = "home-assistant"))]
+        Command::HomeAssistant => return Err("This build of glowbar has no Home Assistant support.".to_owned()),
         #[cfg(not(feature = "tray"))]
         Command::Tray => return Err("This build of glowbar has no tray icon. `glowbar daemon` is the service without one.".to_owned()),
     }
