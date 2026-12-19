@@ -32,7 +32,9 @@ Pushing a `v<version>` tag runs the [Release workflow](../.github/workflows/rele
 
 1. In `Resources/Info.plist`, set `CFBundleShortVersionString` to the new version and increase
    `CFBundleVersion` by one. Set the same version in `linux/Cargo.toml`, and in `linux/` run
-   `cargo update --workspace --offline` so `Cargo.lock` has it too.
+   `cargo update --workspace --offline` so `Cargo.lock` has it too. The Linux window shows
+   the version, so on Linux run `scripts/linux-window-pictures.sh` to draw its pictures in
+   `docs/images` again.
 2. In `CHANGELOG.md`, rename `## [Unreleased]` to `## [<version>] - <date>` (date in
    `YYYY-MM-DD`), start a new empty `## [Unreleased]` above it, and update the compare links at
    the bottom. Write each entry on one line: GitHub shows every newline in release notes as a
