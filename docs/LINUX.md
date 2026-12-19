@@ -69,6 +69,13 @@ CLI's.
 
 ## The Glowbar window
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/linux-window-dark.png">
+    <img src="images/linux-window-light.png" width="456" alt="The Glowbar window: a Monitor connected line, a grid of 16 effect buttons, nine color buttons labelled by name, a hex field, speed and brightness sliders, and Send Again and Quit Glowbar buttons">
+  </picture>
+</p>
+
 `glowbar app` opens a window with the Mac panel's controls: the effects, the nine named
 colors, a color picker and a hex field for any other color, and speed and brightness
 sliders. The ones the current effect doesn't use are greyed out. A change is saved and sent
@@ -234,3 +241,6 @@ Wayland one under Cinnamon's compositor, and uses it the way a screen reader wou
 shows, that a click saves the setting, that it follows the settings file, that opening it
 starts the service and closing it leaves the service running, and that Quit Glowbar and the
 tray's Quit leave nothing running. `--screenshot <file.png>` keeps a picture of it.
+
+`scripts/linux-window-pictures.sh` makes the pictures of the window in `docs/images` again
+after its looks change. It draws the panel with the window's own code and no display.

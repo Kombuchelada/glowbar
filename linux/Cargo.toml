@@ -47,3 +47,7 @@ all = { level = "deny", priority = -1 }
 
 [dev-dependencies]
 egui_kittest = "0.38.1"
+
+[[example]]
+name = "panel-picture"
+required-features = ["window"]
