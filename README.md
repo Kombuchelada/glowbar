@@ -115,14 +115,14 @@ cd glowbar
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/linux-window-dark.png">
-    <img src="docs/images/linux-window-light.png" width="456" alt="The Glowbar window on Linux: a Monitor connected line, a grid of 16 effect buttons, nine color buttons labelled by name, a hex field, speed and brightness sliders, and Send Again and Quit Glowbar buttons">
+    <img src="docs/images/linux-window-light.png" width="376" alt="The Glowbar window on Linux: a Monitor connected line, a grid of 16 effect tiles each with an icon and Static filled in, a line saying what the effect does, nine round color swatches with their names under them and a ring around Red, a strip of hues, a hex field, speed and brightness sliders, and a Quit Glowbar button">
   </picture>
 </p>
 
 Glowbar also runs on Linux. It's a preview: a separate program in `linux/`, written in Rust,
 that sends the monitor the same lighting commands as the Mac app.
 
-- **A window** with the Mac panel's controls. Closing it leaves Glowbar running in the tray;
+- **A window** with the Mac panel's controls, laid out the way that panel is. Closing it leaves Glowbar running in the tray;
   its Quit Glowbar button stops it altogether.
 - **A tray icon** with a menu for the effect, color, speed and brightness, on KDE Plasma and
   Cinnamon, and on GNOME with the AppIndicator extension.

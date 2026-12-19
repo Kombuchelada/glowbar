@@ -24,7 +24,7 @@ use glowbar::protocol::{Effect, LightingSettings};
 use glowbar::raster::{self, Canvas, Textures};
 use glowbar::watch::{Event, Watcher};
 use glowbar::window::{self, Panel, Request};
-use glowbar::{icon, settings};
+use glowbar::{icon, look, settings};
 use winit::application::ApplicationHandler;
 use winit::event::{StartCause, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy};
@@ -480,6 +480,8 @@ pub fn run() -> Result<(), String> {
     let event_loop = EventLoop::<Wake>::with_user_event().build().map_err(opening)?;
     let wake = event_loop.create_proxy();
     let egui = egui::Context::default();
+    // Before the first picture, which would otherwise be in egui's own typeface.
+    look::apply(&egui);
     let waker = wake.clone();
     egui.set_request_repaint_callback(move |request| {
         // The loop being gone means the window is closing: nothing left to draw.

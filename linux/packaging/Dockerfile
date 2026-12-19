@@ -14,6 +14,8 @@ ENV PATH=/root/.cargo/bin:$PATH
 WORKDIR /src
 COPY linux/Cargo.toml linux/Cargo.lock ./
 COPY linux/src src
+# The window's typeface and icons, built into the program.
+COPY linux/fonts fonts
 # Cargo.toml names the example, so cargo wants its file even though it isn't built here.
 COPY linux/examples examples
 # Only the downloaded crates are kept between builds. A kept target directory would hand

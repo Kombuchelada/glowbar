@@ -171,14 +171,15 @@ replugging the monitor's USB cable applies it.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="images/linux-window-dark.png">
-    <img src="images/linux-window-light.png" width="456" alt="The Glowbar window: a Monitor connected line, a grid of 16 effect buttons, nine color buttons labelled by name, a hex field, speed and brightness sliders, and Send Again and Quit Glowbar buttons">
+    <img src="images/linux-window-light.png" width="376" alt="The Glowbar window: a Monitor connected line, a grid of 16 effect tiles each with an icon and Static filled in, a line saying what the effect does, nine round color swatches with their names under them and a ring around Red, a strip of hues, a hex field, speed and brightness sliders, and a Quit Glowbar button">
   </picture>
 </p>
 
-`glowbar app` opens a window with the Mac panel's controls: the effects, the nine named
-colors, a color picker and a hex field for any other color, and speed and brightness
-sliders. The ones the current effect doesn't use are greyed out. A change is saved and sent
-as you make it.
+`glowbar app` opens a window with the Mac panel's controls, laid out the way that panel
+is: a tile for each effect and a line saying what the chosen one does, the nine named
+colors, a strip of hues to drag along, a color picker and a hex field for any other color,
+and speed and brightness sliders. The ones the current effect doesn't use are dimmed. A
+change is saved and sent as you make it.
 
 - **Closing the window leaves Glowbar running** in the background, as the tray icon, so
   your settings are still sent again when the monitor reconnects. Ctrl+W closes it too.
@@ -187,7 +188,10 @@ as you make it.
   you need to start.
 - Opening it again while it's open closes that window and brings up a fresh one.
 - The first line says whether the monitor is connected. If the settings can't reach the
-  light bar, the line under it says why.
+  light bar, the line under it says why. The arrow beside it sends the settings again.
+- Nothing is told apart by hue alone: the chosen effect is the one filled tile, the chosen
+  color has a ring around it and every color its name under it, and the dot beside the
+  first line is filled when a monitor is connected and hollow when not.
 
 The window is drawn by Glowbar itself, not by a desktop's toolkit, so it doesn't depend on
 which desktop you run (GNOME, Cinnamon, KDE Plasma, COSMIC), on X11 or Wayland, or on
@@ -343,3 +347,10 @@ The applications-menu icon is the Mac app's. `scripts/linux-icons.sh` makes
 
 `scripts/linux-window-pictures.sh` makes the pictures of the window in `docs/images` again
 after its looks change. It draws the panel with the window's own code and no display.
+
+The window's typeface is [Inter](https://rsms.me/inter/) (SIL Open Font License) and its
+icons are from [Lucide](https://lucide.dev) (ISC License), both built into the program.
+`scripts/linux-fonts.sh` makes `linux/fonts` from pinned releases of the two, cut down to
+the letters and the icons the window shows, with each one's licence beside it and in the
+font's own name table. To add an icon, add its Lucide name to the end of that script's
+list, run it, and give the new code point a name in `linux/src/look.rs`.

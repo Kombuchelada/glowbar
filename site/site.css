@@ -50,7 +50,7 @@
 /* The Linux window's corners are square in the pictures; round them a little. Its pictures
    are wider than the Mac panel's, so the pair gets more room. */
 .k-visual-row.shots.linux img { border-radius: 6px; }
-.k-visual-row.shots.linux > figure { max-width: 28.5rem; }
+.k-visual-row.shots.linux > figure { max-width: 23.5rem; }
 
 /* They stay side by side on phones, as a pair. */
 @media (max-width: 760px) {

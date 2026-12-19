@@ -6,6 +6,7 @@
 !linux/Cargo.lock
 !linux/src
 !linux/examples
+!linux/fonts
 !linux/applications
 !linux/autostart
 !linux/icons

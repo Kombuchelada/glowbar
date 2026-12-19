@@ -9,6 +9,10 @@ version before tagging it (see [docs/RELEASING.md](docs/RELEASING.md)).
 
 ## [Unreleased]
 
+### Changed
+
+- The Glowbar window on Linux is laid out like the Mac panel: a tile with an icon for each effect and a line saying what the chosen one does, round color swatches with their names under them, a strip of hues to drag along, and sliders with a mark for each step. Send Again is now the arrow at the top right. Nothing is told apart by hue alone: the chosen effect is the one filled tile, and the chosen color has a ring around it.
+
 ### Fixed
 
 - On Linux, a change made in the Glowbar window within a tenth of a second of the one before it, such as the second of two quick steps of a slider, is saved and sent a moment later. It could wait until something else happened in the window, such as the pointer moving.

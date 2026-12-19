@@ -53,14 +53,24 @@ OpenGL build's memory was the graphics driver's. The tray process is 9 MB either
   needs no GTK or Qt. winit opens the window on X11 or Wayland and draws the title bar where
   the desktop leaves that to the window, as GNOME and Cinnamon do on Wayland. AccessKit gives
   screen readers the controls by name.
+- **The window is laid out like the Mac panel, and draws its own controls.** The effect
+  tiles, the color swatches, the strip of hues and the sliders are painted by `window.rs`
+  and tell AccessKit themselves what they are, since egui's own buttons and sliders can't
+  be made to look like the panel's. The typeface is Inter and the icons are Lucide's, both
+  under licences that allow building them in (SIL Open Font License, ISC). They are cut
+  down to the letters and the 19 icons the window shows, 46 KB together, and carry their
+  licences in their name tables. The Mac panel's icons are Apple's and can't be shipped.
+  Measured as above at normal scale, the window went from 18 MB to 19.5 MB.
 - **`raster.rs` draws it,** about 250 lines of safe Rust that fill egui's triangles into
   rows of pixels, and softbuffer puts those on the window. A frame takes 1 to 2.5 ms and is
   drawn only when something happens.
 - **The window has one size, measured before it opens.** A window can't be relied on to
   change size once open on Wayland, so the panel takes the same room whatever it shows. A
   problem is spelled out in two lines kept for it, and scrolls there if it's longer.
-- **Nothing in the window is told apart by color alone:** the chosen effect and color have
-  a bright outline, the colors carry their names, and the status dot is filled or hollow.
+- **Nothing in the window is told apart by hue alone:** the chosen effect is the one
+  filled tile, the chosen color has a ring around it, every color has its name under it,
+  and the status dot is filled or hollow. The Mac panel's swatches have no names; these
+  keep theirs.
 - **Crates:** `egui`, `egui-winit`, `winit` and `softbuffer`, about 140 crates with what
   they bring, behind the `window` feature, on by default. egui 0.38 needs Rust 1.95. The
   release build is optimized as a whole (`lto`), which takes the binary from 27 MB to 16.
@@ -95,7 +105,11 @@ OpenGL build's memory was the graphics driver's. The tray process is 9 MB either
   covers, that shapes sharing an edge neither overlap nor leave a gap, blending, textures
   and text. Against the OpenGL build, a screenshot of the whole window matched to within 2%
   on every pixel, apart from one line of text whose color had been changed in between.
-- The window looks like egui, dark by default, whatever the desktop's theme.
+- The window is dark, whatever the desktop's theme: winit can't tell which the desktop
+  prefers on X11 or on Wayland. It has light colors for when something can.
+- A control that is drawn here is ours to keep usable from the keyboard and by a screen
+  reader. `linux/tests/window.rs` uses every one through the accessibility tree, and the
+  sliders with the pointer too.
 - `scripts/linux-window-check.sh` runs the real window in a sandbox, under X11 and as a
   Wayland client of Cinnamon's compositor, and uses it through the accessibility bus. It
   needs more than CI has, so CI's tests cover the panel and the drawing, not the window.
