@@ -17,9 +17,9 @@ again between desktops and between X11 and Wayland.
 
 ## Decision
 
-- **A Rust crate in this repository,** `linux/`, building one `glowbar` binary. It starts as
-  the command-line tool; the background service, tray icon and Home Assistant support come
-  later and build on the same crate.
+- **A Rust crate in this repository,** `linux/`, building one `glowbar` binary: the
+  command-line tool, and `glowbar daemon`, the background service. The tray icon and Home
+  Assistant support come later and build on the same crate.
 - **The same layers as [0002](0002-pure-encoder-thin-transport.md):** `protocol.rs` is the
   pure encoder, `controller.rs` runs a session over a `FeatureReports` trait (the firmware
   check of [0003](0003-firmware-check-first.md) lives here), and `hidraw.rs` is the transport.
@@ -32,10 +32,18 @@ again between desktops and between X11 and Wayland.
   product ID, and the usage page and report ID in the report descriptor) and sends reports
   with the two feature-report ioctls. A udev rule with the `uaccess` tag gives the device
   node to the logged-in user.
-- **Crates are allowed, each one named here.** Today the only one is `libc`, for the ioctls.
-  The later stages are expected to add one each for D-Bus, the tray icon and MQTT; add them
-  to this list when they land. [0001](0001-no-dependencies.md) still governs the Swift
-  package.
+- **The service restores on every connect,** as
+  [0004](0004-restore-on-every-connect.md) decided for the Mac: `restore.rs` holds the same
+  rule (send on every appearance, up to 4 retries 250 ms apart) as pure code with the time
+  passed in. `watch.rs` learns of appearances from inotify on `/dev`, and of the moment udev
+  hands the node to the user, which is a reason to try again at once.
+- **The settings file is what the pieces share.** `glowbar set` saves the settings to
+  `~/.config/glowbar/settings.conf` and sends them itself; the service reads the file each
+  time the controller appears. Nothing talks to the service until a tray icon needs to.
+- **Crates are allowed, each one named here.** Today the only one is `libc`, for the ioctls
+  and inotify. The later stages are expected to add one each for D-Bus, the tray icon and
+  MQTT; add them to this list when they land. [0001](0001-no-dependencies.md) still governs
+  the Swift package.
 
 ## Alternatives rejected
 
@@ -48,6 +56,9 @@ again between desktops and between X11 and Wayland.
   equal instead.
 - **The hidapi C library.** It wraps the same two ioctls and adds a C dependency to build and
   package.
+- **libudev, or a udev rule that runs `glowbar restore`.** The library is one more thing to
+  link for what inotify on `/dev` already tells; a command run by udev runs as root, outside
+  the user's session and away from their settings.
 - **A separate repository.** The interface spec and the vectors would then live apart from
   one of the two implementations they bind.
 

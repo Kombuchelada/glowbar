@@ -105,8 +105,9 @@ cd glowbar
 
 ### Linux (preview)
 
-A Linux version of the `glowbar` command-line tool builds from `linux/` with a Rust toolchain.
-It has no tray icon or background service yet. See [docs/LINUX.md](docs/LINUX.md).
+A Linux version of the `glowbar` command-line tool builds from `linux/` with a Rust toolchain,
+with a background service that sends your settings again whenever the monitor reconnects. It
+has no tray icon yet. See [docs/LINUX.md](docs/LINUX.md).
 
 ## Usage
 

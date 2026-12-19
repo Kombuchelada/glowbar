@@ -1,0 +1,13 @@
+# Runs `glowbar daemon` for the logged-in user. Install it with the commands in docs/LINUX.md.
+[Unit]
+Description=Glowbar: sends the monitor light bar's saved settings whenever it connects
+Documentation=https://github.com/Kombuchelada/glowbar/blob/main/docs/LINUX.md
+
+[Service]
+# Where `cargo install --path linux` puts the binary.
+ExecStart=%h/.cargo/bin/glowbar daemon
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
