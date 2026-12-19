@@ -1,0 +1,6 @@
+# Glowbar: lets the person logged in at this computer open the lighting controller in AORUS
+# FO-series monitors. Without this rule only root can.
+#
+# Install it with the commands in docs/LINUX.md. The file name has to sort before
+# 73-seat-late.rules, which is where udev acts on the uaccess tag.
+ACTION!="remove", SUBSYSTEM=="hidraw", SUBSYSTEMS=="usb", ATTRS{idVendor}=="048d", ATTRS{idProduct}=="8295", TAG+="uaccess"

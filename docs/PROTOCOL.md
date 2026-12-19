@@ -4,10 +4,17 @@ How Glowbar talks to the RGB lighting controller in GIGABYTE AORUS FO-series mon
 `Sources/GlowbarKit/LightingProtocol.swift` has the exact per-effect values, and
 `Tests/GlowbarKitTests` pins them.
 
+The Linux tool has a second encoder, `linux/src/protocol.rs`.
+[protocol-vectors.txt](protocol-vectors.txt) lists the reports for every effect at every
+speed, written by `scripts/protocol-vectors.sh` from the Swift encoder, and both test suites
+check their encoder against it.
+
 ## Device
 
 - USB HID, VID `0x048D` (ITE), PID `0x8295`, usage page `0xFF89` (vendor-defined).
 - All traffic is 64-byte **feature** reports with report ID `0xCC` in byte 0.
+- A motherboard lighting controller from the same vendor can have the same usage page and
+  report ID under another product ID, so match all three.
 - The controller sits behind the monitor's USB upstream port, so it's only visible when the
   monitor's USB-C or USB-B upstream cable goes to the computer.
 

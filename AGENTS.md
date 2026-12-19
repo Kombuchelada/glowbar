@@ -1,7 +1,8 @@
 # AGENTS.md
 
 Glowbar is a macOS menu bar app and CLI that controls the LED light bar on AORUS FO-series
-monitors over USB HID. It's a Swift package for macOS 14+ with no dependencies.
+monitors over USB HID. It's a Swift package for macOS 14+ with no dependencies. `linux/` is a
+Rust crate with the Linux version of the CLI ([ADR 0007](docs/adr/0007-linux-tool-in-rust.md)).
 
 ## Checks
 
@@ -18,6 +19,22 @@ actionlint                    # GitHub Actions workflows (brew install actionlin
 
 `build-app.sh` without `--install` only builds; it never launches the app.
 
+The Swift checks need macOS. The crate in `linux/` builds only on Linux:
+
+```sh
+cd linux
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+cargo test
+```
+
+## Two encoders, one set of reports
+
+`Sources/GlowbarKit/LightingProtocol.swift` is the reference encoder and
+`linux/src/protocol.rs` is its port. Change a report in the Swift encoder first, run
+`./scripts/protocol-vectors.sh` to rewrite `docs/protocol-vectors.txt`, then make the Rust
+encoder match. Both test suites check every line of that file.
+
 ## The monitor belongs to the maintainer
 
 A monitor is usually plugged in while you work, and anything that reaches its lighting
@@ -25,10 +42,11 @@ controller can change the light bar.
 
 - Only the maintainer runs Glowbar.app or the `glowbar` CLI against the monitor. The app sends
   the saved settings the moment it finds the controller, and every CLI command except
-  `glowbar effects` opens the controller.
+  `glowbar effects` opens the controller. On Linux, `glowbar list` only reads `/sys`, and
+  `info` and `set` open the controller.
 - Tests and harnesses stay off USB: check report bytes through `ReportBuilder`, and give
   anything that needs a controller a fake one. Nothing a test starts creates a
-  `LightingControllerBrowser` or opens an `IOHIDDevice`.
+  `LightingControllerBrowser`, opens an `IOHIDDevice`, or opens a `/dev/hidraw*` node.
 - Hardware checks are the maintainer's job. Say in the PR exactly what needs checking on the
   monitor.
 

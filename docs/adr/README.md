@@ -11,6 +11,7 @@ alternatives rejected, and the consequences. Each one links the pull requests it
 | [0004](0004-restore-on-every-connect.md) | Send the saved settings every time the controller connects |
 | [0005](0005-laptop-first-home-assistant.md) | Home Assistant availability built for laptops |
 | [0006](0006-signed-notarized-distribution.md) | Signed, notarized releases through Homebrew, a .pkg and a zip |
+| [0007](0007-linux-tool-in-rust.md) | The Linux tool is its own Rust implementation, held to the Swift one by shared report vectors |
 
 To add one, take the next number and keep it short. A decision earns a record when it's hard
 to undo, would surprise a reader of the code, and came from a real trade-off.
