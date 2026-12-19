@@ -28,10 +28,10 @@ contents:
     dst: /usr/share/applications/glowbar.desktop
     file_info:
       mode: 0644
-  - src: linux/icons/glowbar.svg
-    dst: /usr/share/icons/hicolor/scalable/apps/glowbar.svg
-    file_info:
-      mode: 0644
+  # The applications-menu icon in each size, as pack.sh staged them.
+  - src: build/linux-stage/icons
+    dst: /usr/share/icons
+    type: tree
   # Lets the person logged in open the lighting controller.
   - src: linux/udev/70-glowbar.rules
     dst: /usr/lib/udev/rules.d/70-glowbar.rules

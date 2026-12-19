@@ -44,6 +44,12 @@ grep -qx "Exec=glowbar tray" "$stage/glowbar-autostart.desktop"
 grep -qx "ExecStart=/usr/bin/glowbar daemon" "$stage/glowbar.service"
 desktop-file-validate "$stage/glowbar.desktop" "$stage/glowbar-autostart.desktop"
 
+# The icons, with the modes a package wants whatever the checkout's were.
+icons=(linux/icons/hicolor/*/apps/glowbar.png)
+for icon in "${icons[@]}"; do
+  install -D -m 644 "$icon" "$stage/icons/${icon#linux/icons/}"
+done
+
 for packager in deb rpm archlinux; do
   PACKAGE_ARCH="$package_arch" PACKAGE_VERSION="$version" \
     nfpm package --config linux/packaging/nfpm.yaml --packager "$packager" --target "$out/"
@@ -53,12 +59,13 @@ done
 appdir="$PWD/$stage/Glowbar.AppDir"
 install -D -m 755 "$stage/glowbar" "$appdir/usr/bin/glowbar"
 install -D -m 644 "$stage/glowbar.desktop" "$appdir/usr/share/applications/glowbar.desktop"
-install -D -m 644 linux/icons/glowbar.svg "$appdir/usr/share/icons/hicolor/scalable/apps/glowbar.svg"
+mkdir -p "$appdir/usr/share"
+cp -r "$stage/icons" "$appdir/usr/share/icons"
 # An AppImage can't install the udev rule. It carries it, for docs/LINUX.md's command.
 install -D -m 644 linux/udev/70-glowbar.rules "$appdir/usr/lib/udev/rules.d/70-glowbar.rules"
 install -m 755 linux/packaging/AppRun "$appdir/AppRun"
-cp "$stage/glowbar.desktop" linux/icons/glowbar.svg "$appdir/"
-ln -s glowbar.svg "$appdir/.DirIcon"
+cp "$stage/glowbar.desktop" "$stage/icons/hicolor/256x256/apps/glowbar.png" "$appdir/"
+ln -s glowbar.png "$appdir/.DirIcon"
 
 # The update information lets AppImage updaters find the newest release on GitHub and
 # download only what changed, using the .zsync file made here.

@@ -137,9 +137,9 @@ The desktop entries and the systemd unit in `linux/` expect the binary where `ca
 put it, `~/.cargo/bin/glowbar`. Copy them into place yourself:
 
 ```sh
-mkdir -p ~/.local/share/applications ~/.local/share/icons/hicolor/scalable/apps
+mkdir -p ~/.local/share/applications ~/.local/share/icons
 cp linux/applications/glowbar.desktop ~/.local/share/applications/      # the applications menu
-cp linux/icons/glowbar.svg ~/.local/share/icons/hicolor/scalable/apps/
+cp -r linux/icons/hicolor ~/.local/share/icons/                         # and its icon
 ```
 
 ## Usage
@@ -335,6 +335,9 @@ AlmaLinux 8, Fedora and Arch: the files and their modes, that the binary runs th
 every library it can load came with the package, and that removing it leaves nothing behind.
 [ADR 0009](adr/0009-linux-packages-and-repositories.md) has the reasons, and
 [RELEASING.md](RELEASING.md) how a release publishes them.
+
+The applications-menu icon is the Mac app's. `scripts/linux-icons.sh` makes
+`linux/icons/hicolor` from `assets/icon.png` again after that changes.
 
 `scripts/linux-window-pictures.sh` makes the pictures of the window in `docs/images` again
 after its looks change. It draws the panel with the window's own code and no display.

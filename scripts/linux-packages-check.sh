@@ -82,7 +82,9 @@ ok "installed glowbar $installed"
 files=(
   /usr/bin/glowbar
   /usr/share/applications/glowbar.desktop
-  /usr/share/icons/hicolor/scalable/apps/glowbar.svg
+  /usr/share/icons/hicolor/16x16/apps/glowbar.png
+  /usr/share/icons/hicolor/48x48/apps/glowbar.png
+  /usr/share/icons/hicolor/256x256/apps/glowbar.png
   /usr/lib/udev/rules.d/70-glowbar.rules
   /usr/lib/systemd/user/glowbar.service
   /usr/share/glowbar/autostart/glowbar.desktop
