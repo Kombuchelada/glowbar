@@ -100,6 +100,12 @@ private func command(_ string: String, topic: String = device.commandTopic) -> M
     let settings = try #require(device.settings(applying: message, to: LightingSettings(), lastLitEffect: .staticColor))
     #expect(settings.brightness == 1)
     #expect(settings.color == RGB(red: 255, green: 0, blue: 13))
+
+    // Numbers no Int can hold are still just out of range.
+    let huge = command(#"{"state":"ON","brightness":1e30,"color":{"r":1e30,"g":-1e30,"b":0}}"#)
+    let clamped = try #require(device.settings(applying: huge, to: LightingSettings(), lastLitEffect: .staticColor))
+    #expect(clamped.brightness == 10)
+    #expect(clamped.color == RGB(red: 255, green: 0, blue: 0))
 }
 
 @Test func speedCommand() throws {
@@ -110,6 +116,13 @@ private func command(_ string: String, topic: String = device.commandTopic) -> M
     #expect(
         try #require(device.settings(applying: command("9", topic: topic), to: LightingSettings(), lastLitEffect: .staticColor)).speed == 6)
     #expect(device.settings(applying: command("fast", topic: topic), to: LightingSettings(), lastLitEffect: .staticColor) == nil)
+    #expect(
+        try #require(device.settings(applying: command("1e30", topic: topic), to: LightingSettings(), lastLitEffect: .staticColor)).speed
+            == 6)
+    // Swift reads these as numbers, but they aren't speeds.
+    for notASpeed in ["nan", "inf", "-inf", "1e999"] {
+        #expect(device.settings(applying: command(notASpeed, topic: topic), to: LightingSettings(), lastLitEffect: .staticColor) == nil)
+    }
 }
 
 @Test func ignoresInvalidOrUnrelatedMessages() {

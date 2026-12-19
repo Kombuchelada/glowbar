@@ -14,6 +14,10 @@ version before tagging it (see [docs/RELEASING.md](docs/RELEASING.md)).
 - A preview of Glowbar for Linux: the `glowbar` command-line tool, a tray icon with a menu for the effect, color, speed and brightness, and a background service that sends your settings again whenever the monitor reconnects, and the light bar as a light in Home Assistant over MQTT, built from source in `linux/` ([docs/LINUX.md](docs/LINUX.md)).
 - On Linux, a Glowbar window (`glowbar app`, or Glowbar in the applications menu) with the effects, the named colors, a color picker, and speed and brightness sliders. Closing it leaves Glowbar running in the tray; its Quit Glowbar button stops Glowbar altogether. It works the same under X11 and Wayland, needs no graphics driver or desktop toolkit, and uses about 20 MB while open. A left click on the tray icon opens it.
 
+### Fixed
+
+- A Home Assistant command with a number that isn't one, such as a speed of `nan` or a brightness of `1e30`, no longer makes Glowbar quit. Such a speed is ignored, and a number that's only too big is treated as the highest value.
+
 ## [1.1.6] - 2026-12-06
 
 ### Changed
