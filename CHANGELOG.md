@@ -9,6 +9,8 @@ version before tagging it (see [docs/RELEASING.md](docs/RELEASING.md)).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-19
+
 ### Changed
 
 - The Glowbar window on Linux is laid out like the Mac panel: a tile with an icon for each effect and a line saying what the chosen one does, round color swatches with their names under them, a strip of hues to drag along, and sliders with a mark for each step. Send Again is now the arrow at the top right. Nothing is told apart by hue alone: the chosen effect is the one filled tile, and the chosen color has a ring around it.
@@ -100,7 +102,8 @@ version before tagging it (see [docs/RELEASING.md](docs/RELEASING.md)).
 - Menu bar app for the LED light bar on AORUS FO-series monitors, talking to the monitor's lighting controller over USB, with all 16 built-in effects and color, speed and brightness controls.
 - `glowbar` command-line tool to list the controller, read its firmware version and set effects.
 
-[Unreleased]: https://github.com/Kombuchelada/glowbar/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/Kombuchelada/glowbar/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/Kombuchelada/glowbar/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/Kombuchelada/glowbar/compare/v1.1.6...v1.2.0
 [1.1.6]: https://github.com/Kombuchelada/glowbar/compare/v1.1.5...v1.1.6
 [1.1.5]: https://github.com/Kombuchelada/glowbar/compare/v1.1.4...v1.1.5
