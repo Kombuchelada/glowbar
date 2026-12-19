@@ -6,7 +6,7 @@ use glowbar::cli::{self, Command};
 use glowbar::controller::{Controller, LightingError};
 use glowbar::hidraw::{self, ControllerNode, HidrawDevice};
 use glowbar::protocol::{Effect, LightingSettings};
-use glowbar::restore::Restorer;
+use glowbar::restore::{Failure, Restorer};
 use glowbar::settings;
 use glowbar::watch::NodeWatcher;
 
@@ -103,30 +103,35 @@ fn daemon() -> Result<(), String> {
     // Watch first, then look: a controller that appears in between is seen twice, not missed.
     let mut watcher = NodeWatcher::new(Path::new("/dev")).map_err(|error| format!("Could not watch /dev: {error}"))?;
     let mut restorer = Restorer::new();
-    // The outcome last logged, so a monitor that reconnects every 30 seconds while the display
-    // sleeps doesn't fill the journal with the same line.
-    let mut logged = None;
+    // Why the latest try failed. A failure is logged only once the tries on it have stopped:
+    // a node that can't be opened yet is the normal start of every connect.
+    let mut problem = String::new();
     eprintln!("Watching for the monitor's lighting controller; settings are in {}", path.display());
     loop {
         let nodes = controllers().map_err(|error| error.to_string())?;
-        let next_try = restorer.run(Instant::now(), &nodes, |node| {
-            let outcome = match saved_settings(&path) {
-                Ok(Some(settings)) => {
-                    apply(node, &settings).map(|()| format!("Sent {}", settings.effect.display_name())).map_err(|error| error.to_string())
+        let step = restorer.run(Instant::now(), &nodes, |node| {
+            let failure = match saved_settings(&path) {
+                Ok(Some(settings)) => match apply(node, &settings) {
+                    Ok(()) => {
+                        eprintln!("Sent {} to {}", settings.effect.display_name(), node.path.display());
+                        return Ok(());
+                    }
+                    Err(error @ LightingError::PermissionDenied(_)) => (Failure::NoPermission, error.to_string()),
+                    Err(error) => (Failure::Other, error.to_string()),
+                },
+                Ok(None) => {
+                    eprintln!("No settings saved yet, so nothing sent to {}", node.path.display());
+                    return Ok(());
                 }
-                Ok(None) => Ok("No settings saved yet, so nothing sent".to_owned()),
-                Err(problem) => Err(problem),
+                Err(unreadable) => (Failure::Other, unreadable),
             };
-            if logged.as_ref() != Some(&outcome) {
-                match &outcome {
-                    Ok(done) => eprintln!("{done} to {}", node.path.display()),
-                    Err(problem) => eprintln!("Could not restore the lighting on {}: {problem}", node.path.display()),
-                }
-                logged = Some(outcome.clone());
-            }
-            outcome.map(drop)
+            problem = failure.1;
+            Err(failure.0)
         });
-        let timeout = next_try.map(|at| at.saturating_duration_since(Instant::now()));
+        for node in step.gave_up {
+            eprintln!("Could not restore the lighting on {}: {problem}", node.display());
+        }
+        let timeout = step.next_try.map(|at| at.saturating_duration_since(Instant::now()));
         for event in watcher.wait(timeout).map_err(|error| format!("Could not watch /dev: {error}"))? {
             restorer.note(&event);
         }

@@ -71,9 +71,16 @@ systemctl --user daemon-reload
 systemctl --user enable --now glowbar
 ```
 
-The unit expects the binary where `cargo install` put it, `~/.cargo/bin/glowbar`.
-`journalctl --user -u glowbar` shows what it has done. It only sends something when the
-controller appears, and nothing at all until `glowbar set` has saved settings.
+The unit expects the binary where `cargo install` put it, `~/.cargo/bin/glowbar`. It only
+sends something when the controller appears, and nothing at all until `glowbar set` has saved
+settings.
+
+`journalctl --user -u glowbar` shows a line for every time it sent the settings. That log is
+the way to tell that it works: pulling the USB cable doesn't make the light bar forget its
+effect (the monitor still powers it), so the bar looks the same before and after.
+
+The settings go out as soon as udev has handed the device to you. When the monitor's whole
+USB hub comes back at once, that can be two or three seconds after the controller appears.
 
 To stop and remove it:
 

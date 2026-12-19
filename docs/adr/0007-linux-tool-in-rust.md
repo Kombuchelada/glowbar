@@ -35,8 +35,11 @@ again between desktops and between X11 and Wayland.
 - **The service restores on every connect,** as
   [0004](0004-restore-on-every-connect.md) decided for the Mac: `restore.rs` holds the same
   rule (send on every appearance, up to 4 retries 250 ms apart) as pure code with the time
-  passed in. `watch.rs` learns of appearances from inotify on `/dev`, and of the moment udev
-  hands the node to the user, which is a reason to try again at once.
+  passed in. `watch.rs` learns of appearances from inotify on `/dev`.
+- **A node the user can't open yet is tried for 10 seconds.** A new node belongs to root
+  until udev hands it over, and on a real machine that took 2.5 seconds after the monitor's
+  hub reconnected. Opening a node sends nothing to the controller, so these tries don't count
+  against the 4 retries, and a change to the node's permissions brings one at once.
 - **The settings file is what the pieces share.** `glowbar set` saves the settings to
   `~/.config/glowbar/settings.conf` and sends them itself; the service reads the file each
   time the controller appears. Nothing talks to the service until a tray icon needs to.
@@ -68,6 +71,9 @@ again between desktops and between X11 and Wayland.
   (by the script), the Rust encoder. Until all three agree, one of the test suites fails.
 - A check on a real monitor is needed on each platform; the vectors prove the bytes are the
   same, not that hidraw delivers them.
+- The settings reach the controller only after udev has handed over its node, so the
+  factory effect can show for longer than on the Mac. Only a service running as root could
+  open the node sooner.
 - CI builds, lints and tests the crate on Linux alongside the Swift jobs.
 - The crate has its own version and isn't part of the Mac release
   ([RELEASING.md](../RELEASING.md)) yet.
