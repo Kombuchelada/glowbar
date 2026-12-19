@@ -21,7 +21,7 @@ fi
 
 mkdir -p "$out/images"
 cp -R "$root/site/." "$out/"
-for image in icon.png panel-light.png panel-dark.png social-preview.png; do
+for image in icon.png panel-light.png panel-dark.png linux-window-light.png linux-window-dark.png social-preview.png; do
   cp "$root/docs/images/$image" "$out/images/"
 done
 # The SVG is the header image and the favicon; icon.png covers browsers without SVG favicons.

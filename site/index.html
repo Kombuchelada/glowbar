@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="google-site-verification" content="_PmmNc41ARcmGVZH0aWEA60qBJsb4xdjv81ldxf_urc">
     <title>Glowbar: control GIGABYTE AORUS monitor RGB LED lights on macOS</title>
-    <meta name="description" content="Free, open-source Mac menu bar app that controls the RGB LED light bar on GIGABYTE AORUS monitors like the FO32U2P. A Control Center alternative for Mac.">
+    <meta name="description" content="Free, open-source Mac menu bar app that controls the RGB LED light bar on GIGABYTE AORUS monitors like the FO32U2P. A Control Center alternative for Mac, with a Linux version in preview.">
     <link rel="canonical" href="https://kombuchelada.github.io/glowbar/">
     <meta name="color-scheme" content="light dark">
     <meta name="theme-color" content="#e7eaee" media="(prefers-color-scheme: light)">
@@ -20,7 +20,7 @@
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Glowbar">
     <meta property="og:title" content="Glowbar: control GIGABYTE AORUS monitor RGB LED lights on macOS">
-    <meta property="og:description" content="A free, open-source menu bar app for the LED light bar on AORUS monitors like the FO32U2P. All 16 effects, color, speed and brightness, a CLI and Home Assistant support.">
+    <meta property="og:description" content="A free, open-source menu bar app for the LED light bar on AORUS monitors like the FO32U2P. All 16 effects, color, speed and brightness, a CLI and Home Assistant support. Linux version in preview.">
     <meta property="og:url" content="https://kombuchelada.github.io/glowbar/">
     <meta property="og:image" content="https://kombuchelada.github.io/glowbar/images/social-preview.png">
     <meta property="og:image:type" content="image/png">
@@ -29,7 +29,7 @@
     <meta property="og:image:alt" content="Glowbar app icon and its menu bar panel, with the line: Control AORUS monitor RGB lighting on macOS">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Glowbar: control GIGABYTE AORUS monitor RGB LED lights on macOS">
-    <meta name="twitter:description" content="A free, open-source menu bar app for the LED light bar on AORUS monitors like the FO32U2P. All 16 effects, color, speed and brightness, a CLI and Home Assistant support.">
+    <meta name="twitter:description" content="A free, open-source menu bar app for the LED light bar on AORUS monitors like the FO32U2P. All 16 effects, color, speed and brightness, a CLI and Home Assistant support. Linux version in preview.">
     <meta name="twitter:image" content="https://kombuchelada.github.io/glowbar/images/social-preview.png">
     <meta name="twitter:image:alt" content="Glowbar app icon and its menu bar panel, with the line: Control AORUS monitor RGB lighting on macOS">
 
@@ -38,10 +38,10 @@
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
         "name": "Glowbar",
-        "description": "A free, open-source macOS menu bar app that controls the RGB LED light bar on GIGABYTE AORUS monitors like the FO32U2P: all 16 lighting effects, color, speed and brightness, a command-line tool and Home Assistant support.",
+        "description": "A free, open-source macOS menu bar app that controls the RGB LED light bar on GIGABYTE AORUS monitors like the FO32U2P: all 16 lighting effects, color, speed and brightness, a command-line tool and Home Assistant support. A Linux version is in preview.",
         "url": "https://kombuchelada.github.io/glowbar/",
         "applicationCategory": "UtilitiesApplication",
-        "operatingSystem": "macOS 14 or later",
+        "operatingSystem": "macOS 14 or later, Linux (preview)",
         "downloadUrl": "https://github.com/Kombuchelada/glowbar/releases/latest",
         "image": "https://kombuchelada.github.io/glowbar/images/icon.png",
         "screenshot": [
@@ -69,6 +69,14 @@
             "acceptedAnswer": {
               "@type": "Answer",
               "text": "No. GCC, RGB Fusion and OSD Sidekick are Windows-only. Glowbar covers monitor lighting on Mac."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does Glowbar work on Linux?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes, as a preview that you build from source with a Rust toolchain. It has a window, a tray icon, the glowbar command-line tool, a background service and Home Assistant support, and runs under X11 and Wayland."
             }
           },
           {
@@ -125,7 +133,7 @@
     <header class="k-family"><div class="k-wrap"><a class="k-mark" href="https://kombuchelada.github.io/">Kombuchelada</a>
       <nav aria-label="Kombuchelada"><a class="k-hide-m" href="https://kombuchelada.github.io/#projects">All projects</a><a href="https://kombuchelada.github.io/#help">Get help</a><a href="https://ko-fi.com/captain_dan">Support on Ko-fi</a></nav></div></header>
     <header class="k-pbar"><div class="k-wrap"><a class="k-pname" href="./"><img class="icon" src="images/icon.svg" width="38" height="38" alt="">Glowbar</a>
-      <nav aria-label="Sections"><a href="#features">Features</a><a href="#install">Install</a><a href="#monitors">Monitors</a><a href="#faq">FAQ</a><a href="https://github.com/Kombuchelada/glowbar">GitHub</a></nav></div></header>
+      <nav aria-label="Sections"><a href="#features">Features</a><a href="#install">Install</a><a href="#linux">Linux</a><a href="#monitors">Monitors</a><a href="#faq">FAQ</a><a href="https://github.com/Kombuchelada/glowbar">GitHub</a></nav></div></header>
 
     <main id="main" class="k-wrap">
       <section class="k-hero">
@@ -134,7 +142,8 @@
           <p class="k-lede">
             Glowbar is a free, open-source menu bar app for the LED light bar on AORUS monitors like
             the FO32U2P. Pick any of the monitor's 16 lighting effects, set the color, speed and
-            brightness, or turn the monitor LED lights off, all without Windows.
+            brightness, or turn the monitor LED lights off, all without Windows. There's a
+            <a href="#linux">Linux version</a> too, in preview.
           </p>
           <div class="k-actions">
             <a class="k-btn k-primary" href="https://github.com/Kombuchelada/glowbar/releases/latest">Download for Mac</a>
@@ -148,6 +157,7 @@
           <div class="k-plate-head"><img class="icon" src="images/icon.svg" width="64" height="64" alt=""><div><div class="k-n">Glowbar</div><div class="k-by">Made by Kombuchelada</div></div></div>
           <dl class="k-specs">
             <div><dt>Runs on</dt><dd>macOS 14 Sonoma or later</dd></div>
+            <div><dt>Linux</dt><dd>Preview, built from source</dd></div>
             <div><dt>Chips</dt><dd>Apple silicon and Intel</dd></div>
             <div><dt>Monitors</dt><dd>AORUS FO-series, tested on the FO32U2P</dd></div>
             <div><dt>Connection</dt><dd>The monitor's USB upstream cable</dd></div>
@@ -183,7 +193,7 @@
 
       <section class="k-sec" aria-labelledby="features">
         <h2 id="features">Features</h2>
-        <ul class="k-cells cells-7" style="--cols: 4; --cols-m: 1">
+        <ul class="k-cells" style="--cols: 4; --cols-m: 1">
           <li>
             <h3>All 16 lighting effects</h3>
             <p>Static, Pulse, Flash, Double Flash, Color Cycle, Scanner, Expand, Wave, Star Slide,
@@ -217,6 +227,11 @@
             <h3>Small and native</h3>
             <p>Swift and SwiftUI, universal (Apple silicon and Intel), about 1 MB. No drivers or
               kernel extensions, and no network access unless you turn on Home Assistant.</p>
+          </li>
+          <li>
+            <h3>Linux too, in preview</h3>
+            <p>A window, a tray icon, the same <code>glowbar</code> commands and Home Assistant,
+              <a href="#linux">built from source</a>.</p>
           </li>
         </ul>
       </section>
@@ -260,6 +275,49 @@
           Releases, including the installer, are signed with a Developer ID and notarized by Apple,
           so they open like any other download. To build from source or uninstall, see the
           <a href="https://github.com/Kombuchelada/glowbar#install">README</a>.
+        </p>
+      </section>
+
+      <section class="k-sec" aria-labelledby="linux">
+        <h2 id="linux">Linux (preview)</h2>
+        <p>
+          Glowbar also runs on Linux. It's a preview that you build from source: a separate
+          program, written in Rust, that sends the monitor the same lighting commands as the Mac
+          app. It doesn't use a desktop's toolkit or a graphics driver, so it isn't tied to one
+          desktop (GNOME, KDE Plasma, Cinnamon, COSMIC) or to X11 or Wayland. So far it has been
+          tested on Linux Mint with Cinnamon.
+        </p>
+        <div class="k-visual">
+          <div class="k-visual-row shots linux">
+            <figure>
+              <img src="images/linux-window-light.png" width="456" height="546" loading="lazy" alt="The Glowbar window on Linux in a light theme: a Monitor connected line, a grid of 16 effect buttons with Static outlined, nine color buttons labelled by name with Red outlined, a hex field, speed and brightness sliders, and Send Again and Quit Glowbar buttons">
+              <figcaption>The Linux window, light theme</figcaption>
+            </figure>
+            <figure>
+              <img src="images/linux-window-dark.png" width="456" height="546" loading="lazy" alt="The same Glowbar window on Linux in a dark theme">
+              <figcaption>Dark theme</figcaption>
+            </figure>
+          </div>
+        </div>
+        <ul>
+          <li><strong>A window</strong> with the Mac panel's controls. Closing it leaves Glowbar
+            running in the tray; its Quit Glowbar button stops it altogether.</li>
+          <li><strong>A tray icon</strong> with a menu for the effect, color, speed and brightness,
+            on KDE Plasma and Cinnamon, and on GNOME with the AppIndicator extension.</li>
+          <li><strong>The same <code>glowbar</code> commands</strong> as the Mac command-line tool.</li>
+          <li><strong>A background service</strong> that sends your settings again whenever the
+            monitor reconnects.</li>
+          <li><strong>The same Home Assistant light</strong> as the Mac app, over MQTT.</li>
+        </ul>
+        <pre><code>git clone https://github.com/Kombuchelada/glowbar.git
+cd glowbar
+cargo install --path linux
+glowbar app</code></pre>
+        <p>
+          Building it needs Rust 1.95 or later and no other libraries. Linux gives a new USB HID device to root only, so there's one more step: a udev rule
+          that lets your user open the lighting controller. The
+          <a href="https://github.com/Kombuchelada/glowbar/blob/main/docs/LINUX.md">Linux guide</a>
+          has it, along with the applications-menu entry, starting at login and Home Assistant.
         </p>
       </section>
 
@@ -312,7 +370,7 @@ glowbar effects     # list effect names
 glowbar set staticColor --color FF4200 --brightness 10
 glowbar set rainbowWave --speed 4
 glowbar set off</code></pre>
-        <p>Speed is 1–6 and brightness is 1–10.</p>
+        <p>Speed is 1–6 and brightness is 1–10. The <a href="#linux">Linux version</a> takes the same commands.</p>
       </section>
 
       <section class="k-sec" aria-labelledby="home-assistant">
@@ -331,7 +389,9 @@ glowbar set off</code></pre>
           unplugged from the monitor, the light shows as <em>unavailable</em> instead of failing, and
           changes made meanwhile are applied when you plug it back in. See
           <a href="https://github.com/Kombuchelada/glowbar/blob/main/docs/HOME_ASSISTANT.md">the Home Assistant guide</a>
-          for topics and details.
+          for topics and details. On Linux the broker goes in a settings file instead; the
+          <a href="https://github.com/Kombuchelada/glowbar/blob/main/docs/LINUX.md#home-assistant">Linux guide</a>
+          shows how.
         </p>
       </section>
 
@@ -341,6 +401,10 @@ glowbar set off</code></pre>
           <details open>
             <summary>Does GIGABYTE Control Center work on macOS?</summary>
             <p>No. GCC, RGB Fusion and OSD Sidekick are Windows-only. Glowbar covers monitor lighting on Mac.</p>
+          </details>
+          <details>
+            <summary>Does Glowbar work on Linux?</summary>
+            <p>Yes, as a <a href="#linux">preview</a> that you build from source with a Rust toolchain. It has a window, a tray icon, the <code>glowbar</code> command-line tool, a background service and Home Assistant support, and runs under X11 and Wayland.</p>
           </details>
           <details>
             <summary>How do I turn off the LED lights on my monitor from a Mac?</summary>
@@ -370,6 +434,7 @@ glowbar set off</code></pre>
         <ul>
           <li><a href="https://github.com/Kombuchelada/glowbar">Source code on GitHub</a></li>
           <li><a href="https://github.com/Kombuchelada/glowbar/releases">Releases and changelog</a></li>
+          <li><a href="https://github.com/Kombuchelada/glowbar/blob/main/docs/LINUX.md">Glowbar on Linux</a>: building, installing and using the preview</li>
           <li><a href="https://github.com/Kombuchelada/glowbar/blob/main/docs/PROTOCOL.md">Lighting protocol</a>: the USB commands and every effect's parameters</li>
           <li><a href="https://github.com/Kombuchelada/glowbar/issues/new?template=monitor-report.yml">Report how Glowbar works with your monitor</a></li>
           <li><a href="posts/standby-usb-power-cycle/">The monitor that turned its lights back on every 30 seconds</a>: how the standby fix was found</li>
