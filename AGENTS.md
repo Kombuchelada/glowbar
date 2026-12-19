@@ -2,7 +2,7 @@
 
 Glowbar is a macOS menu bar app and CLI that controls the LED light bar on AORUS FO-series
 monitors over USB HID. It's a Swift package for macOS 14+ with no dependencies. `linux/` is a
-Rust crate with the Linux version of the CLI and its background service
+Rust crate with the Linux version of the CLI, its background service and tray icon
 ([ADR 0007](docs/adr/0007-linux-tool-in-rust.md)).
 
 ## Checks
@@ -26,7 +26,9 @@ The Swift checks need macOS. The crate in `linux/` builds only on Linux:
 cd linux
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
+cargo clippy --all-targets --no-default-features -- -D warnings
 cargo test
+../scripts/linux-tray-check.sh   # after a change to the tray; needs bwrap, not run by CI
 ```
 
 ## Two encoders, one set of reports
@@ -44,7 +46,8 @@ controller can change the light bar.
 - Only the maintainer runs Glowbar.app or the `glowbar` CLI against the monitor. The app sends
   the saved settings the moment it finds the controller, and every CLI command except
   `glowbar effects` opens the controller. On Linux, `glowbar list` only reads `/sys`, and
-  `info`, `set`, `restore` and `daemon` open the controller.
+  `info`, `set`, `restore`, `daemon` and `tray` open the controller. To run the tray, use
+  `scripts/linux-tray-check.sh`, which gives it an empty `/dev`.
 - Tests and harnesses stay off USB: check report bytes through `ReportBuilder`, and give
   anything that needs a controller a fake one. Nothing a test starts creates a
   `LightingControllerBrowser`, opens an `IOHIDDevice`, or opens a `/dev/hidraw*` node.

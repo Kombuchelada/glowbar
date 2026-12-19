@@ -92,6 +92,24 @@ impl Effect {
         Effect::ALL.into_iter().find(|effect| effect.id() == id)
     }
 
+    /// Whether the firmware uses the chosen color for this effect.
+    pub fn uses_color(self) -> bool {
+        use Effect::*;
+        matches!(self, StaticColor | Pulse | Flash | DoubleFlash | StarSlide | Meteor | Shaking | DoubleMeteor)
+    }
+
+    /// Whether the firmware uses the chosen speed for this effect.
+    pub fn uses_speed(self) -> bool {
+        use Effect::*;
+        !matches!(self, StaticColor | Scanner | Expand | RainbowWave | Off)
+    }
+
+    /// Whether the firmware uses the chosen brightness for this effect.
+    pub fn uses_brightness(self) -> bool {
+        use Effect::*;
+        !matches!(self, Pulse | Scanner | Expand | RainbowWave | Off)
+    }
+
     pub fn display_name(self) -> &'static str {
         match self {
             Effect::StaticColor => "Static",
@@ -164,8 +182,8 @@ impl LightingSettings {
     }
 }
 
-// Brightness levels 1..=10, in percent.
-const BRIGHTNESS_PERCENT: [u8; 10] = [15, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+/// Brightness levels 1..=10, in percent.
+pub const BRIGHTNESS_PERCENT: [u8; 10] = [15, 20, 30, 40, 50, 60, 70, 80, 90, 100];
 
 // Timings in ms for speed levels 1..=6 (slowest to fastest).
 const BREATHING: [(u16, u16); 6] = [(1600, 1600), (1400, 1400), (1200, 1200), (1000, 1000), (900, 900), (800, 800)];

@@ -105,9 +105,10 @@ cd glowbar
 
 ### Linux (preview)
 
-A Linux version of the `glowbar` command-line tool builds from `linux/` with a Rust toolchain,
-with a background service that sends your settings again whenever the monitor reconnects. It
-has no tray icon yet. See [docs/LINUX.md](docs/LINUX.md).
+A Linux version builds from `linux/` with a Rust toolchain: the `glowbar` command-line tool,
+a tray icon for KDE Plasma and Cinnamon, and a background service that sends your settings
+again whenever the monitor reconnects. It has no Home Assistant support yet. See
+[docs/LINUX.md](docs/LINUX.md).
 
 ## Usage
 

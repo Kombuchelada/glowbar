@@ -18,8 +18,8 @@ again between desktops and between X11 and Wayland.
 ## Decision
 
 - **A Rust crate in this repository,** `linux/`, building one `glowbar` binary: the
-  command-line tool, and `glowbar daemon`, the background service. The tray icon and Home
-  Assistant support come later and build on the same crate.
+  command-line tool, `glowbar daemon`, the background service, and `glowbar tray`, the same
+  service with a tray icon. Home Assistant support comes later and builds on the same crate.
 - **The same layers as [0002](0002-pure-encoder-thin-transport.md):** `protocol.rs` is the
   pure encoder, `controller.rs` runs a session over a `FeatureReports` trait (the firmware
   check of [0003](0003-firmware-check-first.md) lives here), and `hidraw.rs` is the transport.
@@ -41,12 +41,21 @@ again between desktops and between X11 and Wayland.
   hub reconnected. Opening a node sends nothing to the controller, so these tries don't count
   against the 4 retries, and a change to the node's permissions brings one at once.
 - **The settings file is what the pieces share.** `glowbar set` saves the settings to
-  `~/.config/glowbar/settings.conf` and sends them itself; the service reads the file each
-  time the controller appears. Nothing talks to the service until a tray icon needs to.
-- **Crates are allowed, each one named here.** Today the only one is `libc`, for the ioctls
-  and inotify. The later stages are expected to add one each for D-Bus, the tray icon and
-  MQTT; add them to this list when they land. [0001](0001-no-dependencies.md) still governs
-  the Swift package.
+  `~/.config/glowbar/settings.conf` and sends them itself. The service sends the file's
+  settings each time the controller appears and each time the file changes, so nothing has
+  to talk to the service: saving is asking.
+- **The tray icon is a StatusNotifierItem with a menu,** the tray interface that KDE Plasma
+  and Cinnamon both show, under X11 and Wayland. There's no popover panel like the Mac's:
+  Wayland doesn't let an application put a window next to its tray icon. A menu choice only
+  saves the settings (`menu.rs` says what the menu holds and what a choice changes), and the
+  service in the same process sends them, so a slow controller can't freeze the menu.
+- **One service at a time,** held by a lock file in `$XDG_RUNTIME_DIR`: the tray icon or
+  `glowbar daemon`, not both.
+- **Crates are allowed, each one named here.** `libc`, for the ioctls, inotify and the lock.
+  `ksni`, for the tray icon; it brings `zbus` and an async runtime, about 90 crates in all,
+  so it sits behind the `tray` feature (on by default) and a build without it depends on
+  `libc` alone. Home Assistant is expected to add an MQTT crate; add it to this list when it
+  lands. [0001](0001-no-dependencies.md) still governs the Swift package.
 
 ## Alternatives rejected
 
@@ -75,5 +84,8 @@ again between desktops and between X11 and Wayland.
   factory effect can show for longer than on the Mac. Only a service running as root could
   open the node sooner.
 - CI builds, lints and tests the crate on Linux alongside the Swift jobs.
+- With the service running, `glowbar set` reaches the controller twice: once from the
+  command and once from the service seeing the file change. The second send repeats the
+  first.
 - The crate has its own version and isn't part of the Mac release
   ([RELEASING.md](../RELEASING.md)) yet.

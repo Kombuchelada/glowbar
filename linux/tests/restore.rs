@@ -77,6 +77,22 @@ fn a_controller_gets_the_settings_every_time_it_appears() {
 }
 
 #[test]
+fn changed_settings_go_to_every_connected_controller() {
+    let start = Instant::now();
+    let (mut restorer, mut tries) = (Restorer::new(), Tries::working());
+    let present = [node("hidraw4"), node("hidraw9")];
+    tries.run(&mut restorer, start, &present);
+    assert_eq!(tries.made.len(), 2);
+
+    restorer.settings_changed();
+    tries.run(&mut restorer, start + ms(100), &present);
+    assert_eq!(tries.made.len(), 4, "both sent the new settings");
+
+    tries.run(&mut restorer, start + ms(200), &present);
+    assert_eq!(tries.made.len(), 4, "and only once");
+}
+
+#[test]
 fn a_failed_restore_is_retried_every_250_ms_up_to_4_times() {
     for (failures, expected_tries) in [(2, 3), (10, 5)] {
         let start = Instant::now();

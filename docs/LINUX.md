@@ -5,14 +5,16 @@ to the same lighting controller with the same reports as the Mac app
 ([PROTOCOL.md](PROTOCOL.md)), over the kernel's hidraw interface, so it works the same under
 X11 and Wayland and on any desktop.
 
-It's a preview. The command-line tool and a background service that sends your settings again
-when the monitor reconnects are here; a tray icon and Home Assistant support are not yet.
+It's a preview. The command-line tool, a tray icon, and a background service that sends your
+settings again when the monitor reconnects are here; Home Assistant support is not yet.
 [ADR 0007](adr/0007-linux-tool-in-rust.md) has the design.
 
 ## Requirements
 
 - A Linux kernel with hidraw (every mainstream distribution has it).
 - A Rust toolchain, 1.85 or later, to build it.
+- For the tray icon, a panel that shows StatusNotifierItem icons: KDE Plasma and Cinnamon do,
+  and GNOME does with the AppIndicator extension.
 - The monitor's USB upstream cable (USB-C or USB-B) connected to the computer, as on the Mac.
 
 ## Build and install
@@ -22,6 +24,9 @@ git clone https://github.com/Kombuchelada/glowbar.git
 cd glowbar
 cargo install --path linux    # puts glowbar in ~/.cargo/bin
 ```
+
+`cargo install --path linux --no-default-features` leaves the tray icon out, and with it
+every dependency but `libc`.
 
 ### Let your user open the controller
 
@@ -57,12 +62,31 @@ CLI's.
 `glowbar list` only reads `/sys`, so it works before the udev rule is installed. If `info` or
 `set` says it has no permission to open `/dev/hidrawN`, the rule isn't in effect yet.
 
+## Tray icon
+
+`glowbar tray` puts an icon in the panel's tray: a bar that is filled while the light bar is
+lit, and hollow when it's off or the monitor isn't connected. Its menu has the effect, and
+the color, speed and brightness for effects that use them. The colors are the Mac panel's
+swatches by name; for any other color, use `glowbar set --color`.
+
+The tray icon is also the background service described below, so run one or the other. To
+start it at login:
+
+```sh
+mkdir -p ~/.config/autostart
+cp linux/autostart/glowbar.desktop ~/.config/autostart/
+```
+
+The entry expects the binary at `~/.cargo/bin/glowbar`. To try it now, run `glowbar tray`.
+
 ## Keep your settings when the monitor reconnects
 
 The light bar forgets its effect whenever the monitor cuts power to its USB section: when it's
 unplugged or switched to another computer, and over and over while the display sleeps. It
 comes back showing its factory effect. `glowbar daemon` stays running and sends the saved
-settings every time the controller appears. To run it whenever you're logged in:
+settings every time the controller appears, and whenever the settings file changes. The tray
+icon does the same, so this is for a computer where you don't want the icon. To run it
+whenever you're logged in:
 
 ```sh
 mkdir -p ~/.config/systemd/user
@@ -96,8 +120,12 @@ cd linux
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo test
+cargo clippy --all-targets --no-default-features -- -D warnings   # the build without the tray
+../scripts/linux-tray-check.sh                                    # the tray, in a sandbox
 ```
 
 The tests stay off USB: they check report bytes against
 [protocol-vectors.txt](protocol-vectors.txt), drive the session through a fake transport, and
-point the device-node watcher at a scratch directory.
+point the watcher at scratch directories. `scripts/linux-tray-check.sh` runs the real
+`glowbar tray` on a private D-Bus session inside bubblewrap with an empty `/dev`, and checks
+the icon and menu it publishes and that choosing a menu option saves it.
