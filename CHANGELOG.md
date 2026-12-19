@@ -9,6 +9,11 @@ version before tagging it (see [docs/RELEASING.md](docs/RELEASING.md)).
 
 ## [Unreleased]
 
+### Fixed
+
+- On Linux, a change made in the Glowbar window within a tenth of a second of the one before it, such as the second of two quick steps of a slider, is saved and sent a moment later. It could wait until something else happened in the window, such as the pointer moving.
+- On Linux, the Glowbar window says that Glowbar isn't running in the background when the service it started hasn't shown up after three seconds. It could go on saying nothing until something else happened in the window.
+
 ## [1.2.0] - 2026-12-19
 
 ### Added
