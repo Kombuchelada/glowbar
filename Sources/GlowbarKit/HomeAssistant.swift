@@ -146,9 +146,11 @@ public struct HomeAssistantDevice: Sendable {
         var settings = current
         switch message.topic {
         case speedCommandTopic:
-            guard let value = Double(String(decoding: message.payload, as: UTF8.self).trimmingCharacters(in: .whitespaces))
+            guard
+                let value = Double(String(decoding: message.payload, as: UTF8.self).trimmingCharacters(in: .whitespaces)),
+                let speed = Self.level(value, in: LightingSettings.speedRange)
             else { return nil }
-            settings.speed = Int(value.rounded()).clamped(to: LightingSettings.speedRange)
+            settings.speed = speed
             return settings
 
         case commandTopic:
@@ -167,8 +169,10 @@ public struct HomeAssistantDevice: Sendable {
             } else if settings.effect == .off {
                 settings.effect = lastLitEffect == .off ? .staticColor : lastLitEffect
             }
-            if let level = (command["brightness"] as? NSNumber)?.doubleValue {
-                settings.brightness = Int(level.rounded()).clamped(to: LightingSettings.brightnessRange)
+            if let value = (command["brightness"] as? NSNumber)?.doubleValue,
+                let brightness = Self.level(value, in: LightingSettings.brightnessRange)
+            {
+                settings.brightness = brightness
             }
             if let color = command["color"] as? [String: Any],
                 let r = Self.channel(color["r"]), let g = Self.channel(color["g"]), let b = Self.channel(color["b"])
@@ -185,6 +189,14 @@ public struct HomeAssistantDevice: Sendable {
 
     private static func channel(_ value: Any?) -> UInt8? {
         guard let number = (value as? NSNumber)?.doubleValue else { return nil }
-        return UInt8(number.rounded().clamped(to: 0...255))
+        return level(number, in: 0...255).map(UInt8.init)
+    }
+
+    /// `value` rounded and brought into `range`, or nil for NaN and infinity. The clamp comes
+    /// before the conversion: converting a Double that no Int can hold stops the program, and
+    /// anyone who can publish to the broker chooses these numbers.
+    private static func level(_ value: Double, in range: ClosedRange<Int>) -> Int? {
+        guard value.isFinite else { return nil }
+        return Int(value.rounded().clamped(to: Double(range.lowerBound)...Double(range.upperBound)))
     }
 }
