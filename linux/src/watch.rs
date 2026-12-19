@@ -1,5 +1,5 @@
 //! Watches a device directory for hidraw nodes coming, going and changing hands, and the
-//! settings file and the Home Assistant connection's file for changes.
+//! settings file, the Home Assistant connection's file and the service's lock for changes.
 
 use std::ffi::{CString, OsString};
 use std::io;
@@ -18,6 +18,9 @@ pub enum Event {
     SettingsChanged,
     /// The file that says how to reach Home Assistant was written, replaced or removed.
     HomeAssistantChanged,
+    /// The service's lock file was written or closed: the service started, stopped, or has
+    /// something new to say.
+    ServiceChanged,
 }
 
 /// An inotify watch on a device directory, `/dev` in normal use, and optionally on the
@@ -59,13 +62,24 @@ impl Watcher {
         self.watch_file(file, Event::HomeAssistantChanged)
     }
 
+    /// Also reports when the service's lock `file` is written in place, which its holder
+    /// does on taking it and to say something, and when it is closed, which happens when
+    /// the holder ends. Its directory has to exist; the file doesn't.
+    pub fn watch_service(&mut self, file: &Path) -> io::Result<()> {
+        self.watch_file(file, Event::ServiceChanged)
+    }
+
     fn watch_file(&mut self, file: &Path, event: Event) -> io::Result<()> {
         let (Some(directory), Some(name)) = (file.parent(), file.file_name()) else {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "a file to watch needs a directory and a name"));
         };
-        // A save is a rename onto the file; an editor may write it in place instead. Files
-        // in one directory share one watch, so they share this mask too.
-        let changes = libc::IN_CLOSE_WRITE | libc::IN_MOVED_TO | libc::IN_MOVED_FROM | libc::IN_DELETE;
+        let changes = if event == Event::ServiceChanged {
+            libc::IN_MODIFY | libc::IN_CLOSE_WRITE
+        } else {
+            // A save is a rename onto the file; an editor may write it in place instead.
+            // Files in one directory share one watch, so they share this mask too.
+            libc::IN_CLOSE_WRITE | libc::IN_MOVED_TO | libc::IN_MOVED_FROM | libc::IN_DELETE
+        };
         let watch = self.add(directory, changes)?;
         self.files.push((watch, name.to_owned(), event));
         Ok(())

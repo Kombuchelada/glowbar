@@ -6,6 +6,8 @@ use glowbar::hidraw::{ControllerNode, HidrawDevice};
 use glowbar::protocol::Effect;
 use glowbar::settings;
 
+#[cfg(feature = "window")]
+mod app;
 #[cfg(feature = "home-assistant")]
 mod bridge;
 mod service;
@@ -78,11 +80,15 @@ fn run(command: Command) -> Result<(), String> {
             println!("Applied {}", settings.effect.display_name());
         }
         Command::Daemon => {
-            let _lock = service::become_the_service()?;
-            service::run(&service::settings_path()?, |_| {})?;
+            let lock = service::become_the_service()?;
+            service::run(&service::settings_path()?, lock.as_ref(), |_| {})?;
         }
         #[cfg(feature = "tray")]
         Command::Tray => tray::run()?,
+        #[cfg(feature = "window")]
+        Command::App => app::run()?,
+        #[cfg(not(feature = "window"))]
+        Command::App => return Err("This build of glowbar has no window. `glowbar tray` and `glowbar set` change the settings.".to_owned()),
         #[cfg(feature = "home-assistant")]
         Command::HomeAssistant => println!("{}", bridge::check(&service::settings_path()?)?),
         #[cfg(not(feature = "home-assistant"))]

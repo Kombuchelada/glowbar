@@ -2,8 +2,9 @@
 
 Glowbar is a macOS menu bar app and CLI that controls the LED light bar on AORUS FO-series
 monitors over USB HID. It's a Swift package for macOS 14+ with no dependencies. `linux/` is a
-Rust crate with the Linux version of the CLI, its background service and tray icon
-([ADR 0007](docs/adr/0007-linux-tool-in-rust.md)).
+Rust crate with the Linux version of the CLI, its background service, tray icon
+([ADR 0007](docs/adr/0007-linux-tool-in-rust.md)) and window
+([ADR 0008](docs/adr/0008-linux-window-drawn-on-the-cpu.md)).
 
 ## Checks
 
@@ -29,9 +30,12 @@ cargo clippy --all-targets -- -D warnings
 cargo clippy --all-targets --no-default-features -- -D warnings
 cargo clippy --all-targets --no-default-features --features tray -- -D warnings
 cargo clippy --all-targets --no-default-features --features home-assistant -- -D warnings
+cargo clippy --all-targets --no-default-features --features window -- -D warnings
 cargo test
 ../scripts/linux-tray-check.sh             # after a change to the tray; needs bwrap, not run by CI
 ../scripts/linux-home-assistant-check.sh   # after a change to Home Assistant; needs bwrap and docker, not run by CI
+../scripts/linux-window-check.sh           # after a change to the window or the tray; needs bwrap, Xvfb and AT-SPI, not run by CI
+../scripts/linux-window-check.sh --wayland # the same with the window on Wayland; needs muffin too
 ```
 
 ## Two encoders, one set of reports
@@ -50,9 +54,11 @@ controller can change the light bar.
   the saved settings the moment it finds the controller, and every CLI command except
   `glowbar effects` opens the controller. On Linux, `glowbar list` only reads `/sys`,
   `glowbar home-assistant` only talks to the MQTT broker, and `info`, `set`, `restore`,
-  `daemon` and `tray` open the controller. To run the tray or the daemon, use
-  `scripts/linux-tray-check.sh` or `scripts/linux-home-assistant-check.sh`, which give them
-  an empty `/dev`.
+  `daemon` and `tray` open the controller. `glowbar app` doesn't open it, but starts
+  `glowbar tray` when no service is running, and what it saves a running service sends. To
+  run the tray, the daemon or the window, use `scripts/linux-tray-check.sh`,
+  `scripts/linux-home-assistant-check.sh` or `scripts/linux-window-check.sh`, which give
+  them an empty `/dev` and settings of their own.
 - Tests and harnesses stay off USB: check report bytes through `ReportBuilder`, and give
   anything that needs a controller a fake one. Nothing a test starts creates a
   `LightingControllerBrowser`, opens an `IOHIDDevice`, or opens a `/dev/hidraw*` node.

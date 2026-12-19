@@ -20,6 +20,7 @@ again between desktops and between X11 and Wayland.
 - **A Rust crate in this repository,** `linux/`, building one `glowbar` binary: the
   command-line tool, `glowbar daemon`, the background service, and `glowbar tray`, the same
   service with a tray icon. Either one also publishes the light bar to Home Assistant.
+  `glowbar app`, the window, came later: [0008](0008-linux-window-drawn-on-the-cpu.md).
 - **The same layers as [0002](0002-pure-encoder-thin-transport.md):** `protocol.rs` is the
   pure encoder, `controller.rs` runs a session over a `FeatureReports` trait (the firmware
   check of [0003](0003-firmware-check-first.md) lives here), and `hidraw.rs` is the transport.
@@ -50,7 +51,8 @@ again between desktops and between X11 and Wayland.
   saves the settings (`menu.rs` says what the menu holds and what a choice changes), and the
   service in the same process sends them, so a slow controller can't freeze the menu.
 - **One service at a time,** held by a lock file in `$XDG_RUNTIME_DIR`: the tray icon or
-  `glowbar daemon`, not both.
+  `glowbar daemon`, not both. The file holds the service's process ID and its latest
+  problem, for the window to find.
 - **Home Assistant sees the same device as from a Mac.** `home_assistant.rs` is a port of
   `HomeAssistant.swift`: the same topics, discovery payloads, state and command handling,
   and the two availability topics of [0005](0005-laptop-first-availability.md). The service
@@ -59,8 +61,9 @@ again between desktops and between X11 and Wayland.
   sends it. The effect to return to when the light is turned back on is a line in the
   settings file, so it's right whoever turned the light off.
 - **The broker is named in a file,** `~/.config/glowbar/home-assistant.conf`, with the
-  password in it and the file readable by its owner only. There's no settings window to put
-  it in, and a keyring isn't there for a service that starts without a desktop. The service
+  password in it and the file readable by its owner only. The window has the lighting
+  settings and no place for this, and a keyring isn't there for a service that starts
+  without a desktop. The service
   watches the file, and `glowbar home-assistant` tries the connection once and reports.
 - **The device ID is a file in the same directory,** made up on first use. Home Assistant
   knows the light by it, and a home directory outlives a reinstalled system where
@@ -69,8 +72,9 @@ again between desktops and between X11 and Wayland.
   `ksni`, for the tray icon; it brings `zbus` and an async runtime, about 90 crates in all,
   so it sits behind the `tray` feature. `rumqttc`, the MQTT client, and `serde_json`, for
   the payloads; with `tokio` and `rustls` they are about 45 crates, behind the
-  `home-assistant` feature. Both features are on by default, and a build without them
-  depends on `libc` alone. [0001](0001-no-dependencies.md) still governs the Swift package.
+  `home-assistant` feature. The window's crates are in
+  [0008](0008-linux-window-drawn-on-the-cpu.md), behind the `window` feature. All three
+  features are on by default, and a build without them depends on `libc` alone. [0001](0001-no-dependencies.md) still governs the Swift package.
 
 ## Alternatives rejected
 

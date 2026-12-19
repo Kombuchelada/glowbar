@@ -110,10 +110,10 @@ pub fn save(path: &Path, settings: &LightingSettings) -> io::Result<()> {
         fs::create_dir_all(directory)?;
     }
     let mut text = format(settings);
-    if settings.effect == Effect::Off {
-        if let Some(effect) = fs::read_to_string(path).ok().and_then(|old| last_lit_in(&old)) {
-            text.push_str(&format!("{LAST_LIT_KEY} = {}\n", effect.id()));
-        }
+    if settings.effect == Effect::Off
+        && let Some(effect) = fs::read_to_string(path).ok().and_then(|old| last_lit_in(&old))
+    {
+        text.push_str(&format!("{LAST_LIT_KEY} = {}\n", effect.id()));
     }
     let partial = path.with_extension("conf.partial");
     fs::write(&partial, text)?;

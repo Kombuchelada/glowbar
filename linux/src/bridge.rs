@@ -292,10 +292,10 @@ fn received(shared: &Shared, client: &Client, device: &Device, topic: &str, payl
     match device.incoming(topic, payload, &current, settings::last_lit_effect(&shared.settings_path)) {
         Incoming::HomeAssistantStarted => announce(shared, &state, client, device),
         Incoming::Command(asked) => {
-            if asked != current {
-                if let Err(error) = settings::save(&shared.settings_path, &asked) {
-                    return eprintln!("Home Assistant: could not save the settings to {}: {error}", shared.settings_path.display());
-                }
+            if asked != current
+                && let Err(error) = settings::save(&shared.settings_path, &asked)
+            {
+                return eprintln!("Home Assistant: could not save the settings to {}: {error}", shared.settings_path.display());
             }
             // Echoed right away, even if nothing changed, so Home Assistant's display settles.
             publish(client, device.state_message(&asked));

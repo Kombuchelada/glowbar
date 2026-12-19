@@ -1,5 +1,5 @@
-//! The tray icon: a StatusNotifierItem whose menu changes the saved settings. Choosing
-//! something only saves it; the service loop in this same process sees the file change and
+//! The tray icon: a StatusNotifierItem whose menu changes the saved settings, and which opens
+//! the application window when clicked. Choosing something in the menu only saves it; the service loop in this same process sees the file change and
 //! sends it, so a controller that's slow to answer never freezes the menu.
 
 use std::path::PathBuf;
@@ -37,14 +37,27 @@ impl GlowbarTray {
         }
     }
 
+    #[cfg(feature = "window")]
+    fn open_window(&mut self) {
+        if let Err(error) = crate::app::open() {
+            self.problem = Some(format!("Could not open the Glowbar window: {error}"));
+        }
+    }
+
     fn status(&self) -> String {
         self.problem.clone().unwrap_or_else(|| menu::menu(&self.settings, self.connected).status)
     }
 }
 
 impl ksni::Tray for GlowbarTray {
-    // A left click opens the menu too: there is no window to show.
-    const MENU_ON_ACTIVATE: bool = true;
+    // A left click opens the window. In a build without one it opens the menu, as a right
+    // click does.
+    const MENU_ON_ACTIVATE: bool = !cfg!(feature = "window");
+
+    #[cfg(feature = "window")]
+    fn activate(&mut self, _x: i32, _y: i32) {
+        self.open_window();
+    }
 
     fn id(&self) -> String {
         "glowbar".into()
@@ -72,8 +85,10 @@ impl ksni::Tray for GlowbarTray {
     fn menu(&self) -> Vec<ksni::MenuItem<Self>> {
         use ksni::menu::{MenuItem, RadioGroup, RadioItem, StandardItem, SubMenu};
         let model = menu::menu(&self.settings, self.connected);
-        let mut items: Vec<MenuItem<Self>> =
-            vec![StandardItem { label: self.status(), enabled: false, ..Default::default() }.into(), MenuItem::Separator];
+        let mut items: Vec<MenuItem<Self>> = Vec::new();
+        #[cfg(feature = "window")]
+        items.push(StandardItem { label: "Open Glowbar".into(), activate: Box::new(Self::open_window), ..Default::default() }.into());
+        items.extend([StandardItem { label: self.status(), enabled: false, ..Default::default() }.into(), MenuItem::Separator]);
         for group in model.groups {
             let setting = group.setting;
             let options = group.options.into_iter().map(|label| RadioItem { label, ..Default::default() }).collect();
@@ -96,7 +111,17 @@ impl ksni::Tray for GlowbarTray {
                 ..Default::default()
             }
             .into(),
-            StandardItem { label: "Quit".into(), activate: Box::new(|_| std::process::exit(0)), ..Default::default() }.into(),
+            StandardItem {
+                label: "Quit".into(),
+                activate: Box::new(|_| {
+                    // The window goes too: quitting leaves nothing of Glowbar running.
+                    #[cfg(feature = "window")]
+                    crate::app::close();
+                    std::process::exit(0)
+                }),
+                ..Default::default()
+            }
+            .into(),
         ]);
         items
     }
@@ -109,7 +134,7 @@ impl ksni::Tray for GlowbarTray {
 
 /// Shows the tray icon and runs the service until stopped.
 pub fn run() -> Result<(), String> {
-    let _lock = service::become_the_service()?;
+    let lock = service::become_the_service()?;
     let path = service::settings_path()?;
     let mut tray =
         GlowbarTray { path: path.clone(), settings: LightingSettings::new(Effect::StaticColor), connected: false, problem: None };
@@ -117,7 +142,7 @@ pub fn run() -> Result<(), String> {
     // The panel's tray may start after this does at login, so don't give up if it isn't
     // there yet.
     let handle = tray.assume_sni_available(true).spawn().map_err(|error| format!("Could not start the tray icon: {error}"))?;
-    service::run(&path, |state: State| {
+    service::run(&path, lock.as_ref(), |state: State| {
         handle.update(|tray| {
             tray.connected = state.connected;
             tray.problem = state.problem;
