@@ -1,12 +1,15 @@
-//! The device-node watcher, pointed at a scratch directory of ordinary files instead of /dev.
+//! The watcher, pointed at scratch directories of ordinary files instead of /dev and the
+//! real settings.
 
 use std::fs::{self, File, Permissions};
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
+use glowbar::protocol::{Effect, LightingSettings};
 use glowbar::restore::NodeEvent;
-use glowbar::watch::NodeWatcher;
+use glowbar::settings;
+use glowbar::watch::{Event, Watcher};
 
 fn scratch(test: &str) -> PathBuf {
     let directory = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("watch").join(test);
@@ -16,7 +19,7 @@ fn scratch(test: &str) -> PathBuf {
 }
 
 /// Collects events until `count` have arrived, giving up after two seconds.
-fn events(watcher: &mut NodeWatcher, count: usize) -> Vec<NodeEvent> {
+fn events(watcher: &mut Watcher, count: usize) -> Vec<Event> {
     let deadline = Instant::now() + Duration::from_secs(2);
     let mut seen = Vec::new();
     while seen.len() < count && Instant::now() < deadline {
@@ -25,10 +28,20 @@ fn events(watcher: &mut NodeWatcher, count: usize) -> Vec<NodeEvent> {
     seen
 }
 
+/// Everything that arrives in the next 300 ms.
+fn events_now(watcher: &mut Watcher) -> Vec<Event> {
+    let deadline = Instant::now() + Duration::from_millis(300);
+    let mut seen = Vec::new();
+    while Instant::now() < deadline {
+        seen.extend(watcher.wait(Some(Duration::from_millis(50))).expect("wait"));
+    }
+    seen
+}
+
 #[test]
 fn reports_hidraw_nodes_appearing_changing_hands_and_going() {
     let directory = scratch("lifecycle");
-    let mut watcher = NodeWatcher::new(&directory).expect("watch");
+    let mut watcher = Watcher::new(&directory).expect("watch");
     let node = directory.join("hidraw7");
 
     File::create(&node).expect("create");
@@ -37,26 +50,46 @@ fn reports_hidraw_nodes_appearing_changing_hands_and_going() {
 
     assert_eq!(
         events(&mut watcher, 3),
-        [NodeEvent::Appeared(node.clone()), NodeEvent::PermissionsChanged(node.clone()), NodeEvent::Removed(node)]
+        [NodeEvent::Appeared(node.clone()), NodeEvent::PermissionsChanged(node.clone()), NodeEvent::Removed(node)].map(Event::Node)
     );
 }
 
 #[test]
 fn says_nothing_about_other_devices() {
     let directory = scratch("other-devices");
-    let mut watcher = NodeWatcher::new(&directory).expect("watch");
+    let mut watcher = Watcher::new(&directory).expect("watch");
 
     File::create(directory.join("ttyUSB0")).expect("create");
     File::create(directory.join("hidraw3")).expect("create");
 
-    assert_eq!(events(&mut watcher, 1), [NodeEvent::Appeared(directory.join("hidraw3"))]);
+    assert_eq!(events(&mut watcher, 1), [Event::Node(NodeEvent::Appeared(directory.join("hidraw3")))]);
 }
 
 #[test]
 fn comes_back_empty_handed_when_the_time_runs_out() {
-    let mut watcher = NodeWatcher::new(&scratch("quiet")).expect("watch");
+    let mut watcher = Watcher::new(&scratch("quiet")).expect("watch");
     let started = Instant::now();
 
     assert_eq!(watcher.wait(Some(Duration::from_millis(50))).expect("wait"), []);
     assert!(started.elapsed() >= Duration::from_millis(50));
+}
+
+#[test]
+fn reports_the_settings_file_being_saved_or_edited_once_each_time() {
+    let devices = scratch("settings-devices");
+    let file = scratch("settings-config").join("settings.conf");
+    let mut watcher = Watcher::new(&devices).expect("watch");
+    watcher.watch_settings(&file).expect("watch settings");
+
+    // What `glowbar set` and the tray do.
+    settings::save(&file, &LightingSettings::new(Effect::Meteor)).expect("save");
+    assert_eq!(events_now(&mut watcher), [Event::SettingsChanged]);
+
+    // What an editor that writes in place does.
+    fs::write(&file, "effect = off\n").expect("edit");
+    assert_eq!(events_now(&mut watcher), [Event::SettingsChanged]);
+
+    // Another file in the same directory is nobody's business.
+    fs::write(file.with_file_name("notes.txt"), "hello").expect("write");
+    assert_eq!(events_now(&mut watcher), []);
 }

@@ -10,7 +10,8 @@ Usage:
       --color RRGGBB   --speed 1-6   --brightness 1-10
   glowbar restore                     Send the saved settings again
   glowbar daemon                      Keep running, and send the saved settings every time
-                                      the monitor connects
+                                      the monitor connects or they change
+  glowbar tray                        The same, with a tray icon to change them from
   glowbar effects                     List effect names";
 
 #[derive(Debug, PartialEq, Eq)]
@@ -20,6 +21,7 @@ pub enum Command {
     Set(LightingSettings),
     Restore,
     Daemon,
+    Tray,
     Effects,
 }
 
@@ -28,11 +30,14 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
     let (command, rest) = args.split_first().ok_or(USAGE)?;
     match command.as_str() {
         "set" => parse_set(rest).map(Command::Set),
-        "list" | "info" | "restore" | "daemon" | "effects" if !rest.is_empty() => Err(format!("{command} takes no arguments\n{USAGE}")),
+        "list" | "info" | "restore" | "daemon" | "tray" | "effects" if !rest.is_empty() => {
+            Err(format!("{command} takes no arguments\n{USAGE}"))
+        }
         "list" => Ok(Command::List),
         "info" => Ok(Command::Info),
         "restore" => Ok(Command::Restore),
         "daemon" => Ok(Command::Daemon),
+        "tray" => Ok(Command::Tray),
         "effects" => Ok(Command::Effects),
         _ => Err(USAGE.to_owned()),
     }

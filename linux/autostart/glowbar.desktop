@@ -1,0 +1,9 @@
+# Starts the Glowbar tray icon at login. Install it with the commands in docs/LINUX.md.
+[Desktop Entry]
+Type=Application
+Name=Glowbar
+Comment=Tray icon for the monitor light bar
+# Where `cargo install --path linux` puts the binary.
+Exec=sh -c "exec \\"\\$HOME/.cargo/bin/glowbar\\" tray"
+Icon=preferences-desktop-display
+Terminal=false

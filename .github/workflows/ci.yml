@@ -79,6 +79,8 @@ jobs:
         run: cargo fmt --check
       - name: Lint
         run: cargo clippy --all-targets --locked -- -D warnings
+      - name: Lint without the tray
+        run: cargo clippy --all-targets --locked --no-default-features -- -D warnings
       - name: Test
         run: cargo test --locked
 

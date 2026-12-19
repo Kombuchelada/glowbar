@@ -5,12 +5,17 @@
 //! - [`hidraw`] finds the controller in sysfs and carries the reports over `/dev/hidraw*`.
 //! - [`settings`] keeps the saved settings in a file.
 //! - [`restore`] decides when a controller is due the saved settings, and [`watch`] tells it
-//!   when device nodes come and go. Together they are `glowbar daemon`.
+//!   when device nodes come and go and when the settings change. [`lock`] keeps it to one
+//!   process. Together they are the background service.
+//! - [`menu`] and [`icon`] are the tray icon's menu and picture, apart from any tray library.
 //! - [`cli`] parses the command line.
 
 pub mod cli;
 pub mod controller;
 pub mod hidraw;
+pub mod icon;
+pub mod lock;
+pub mod menu;
 pub mod protocol;
 pub mod restore;
 pub mod settings;

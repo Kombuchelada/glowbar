@@ -91,6 +91,12 @@ impl Restorer {
         }
     }
 
+    /// The saved settings changed, so every connected controller is due them again. Follow it
+    /// with [`Restorer::run`].
+    pub fn settings_changed(&mut self) {
+        self.progress.clear();
+    }
+
     /// Calls `restore` for each controller in `present` that is new or due another try.
     pub fn run(
         &mut self,
