@@ -9,6 +9,8 @@ version before tagging it (see [docs/RELEASING.md](docs/RELEASING.md)).
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-19
+
 ### Added
 
 - A preview of Glowbar for Linux: the `glowbar` command-line tool, a tray icon with a menu for the effect, color, speed and brightness, and a background service that sends your settings again whenever the monitor reconnects, and the light bar as a light in Home Assistant over MQTT ([docs/LINUX.md](docs/LINUX.md)).
@@ -89,7 +91,8 @@ version before tagging it (see [docs/RELEASING.md](docs/RELEASING.md)).
 - Menu bar app for the LED light bar on AORUS FO-series monitors, talking to the monitor's lighting controller over USB, with all 16 built-in effects and color, speed and brightness controls.
 - `glowbar` command-line tool to list the controller, read its firmware version and set effects.
 
-[Unreleased]: https://github.com/Kombuchelada/glowbar/compare/v1.1.6...HEAD
+[Unreleased]: https://github.com/Kombuchelada/glowbar/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/Kombuchelada/glowbar/compare/v1.1.6...v1.2.0
 [1.1.6]: https://github.com/Kombuchelada/glowbar/compare/v1.1.5...v1.1.6
 [1.1.5]: https://github.com/Kombuchelada/glowbar/compare/v1.1.4...v1.1.5
 [1.1.4]: https://github.com/Kombuchelada/glowbar/compare/v1.1.3...v1.1.4
