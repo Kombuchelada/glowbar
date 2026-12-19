@@ -76,7 +76,7 @@
             "name": "Does Glowbar work on Linux?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes, as a preview that you build from source with a Rust toolchain. It has a window, a tray icon, the glowbar command-line tool, a background service and Home Assistant support, and runs under X11 and Wayland."
+              "text": "Yes, as a preview, with packages for apt, dnf and pacman and an AppImage. It has a window, a tray icon, the glowbar command-line tool, a background service and Home Assistant support, and runs under X11 and Wayland."
             }
           },
           {
@@ -157,7 +157,7 @@
           <div class="k-plate-head"><img class="icon" src="images/icon.svg" width="64" height="64" alt=""><div><div class="k-n">Glowbar</div><div class="k-by">Made by Kombuchelada</div></div></div>
           <dl class="k-specs">
             <div><dt>Runs on</dt><dd>macOS 14 Sonoma or later</dd></div>
-            <div><dt>Linux</dt><dd>Preview, built from source</dd></div>
+            <div><dt>Linux</dt><dd>Preview: apt, dnf, pacman or AppImage</dd></div>
             <div><dt>Chips</dt><dd>Apple silicon and Intel</dd></div>
             <div><dt>Monitors</dt><dd>AORUS FO-series, tested on the FO32U2P</dd></div>
             <div><dt>Connection</dt><dd>The monitor's USB upstream cable</dd></div>
@@ -231,7 +231,7 @@
           <li>
             <h3>Linux too, in preview</h3>
             <p>A window, a tray icon, the same <code>glowbar</code> commands and Home Assistant,
-              <a href="#linux">built from source</a>.</p>
+              <a href="#linux">installed with apt, dnf or pacman, or as an AppImage</a>.</p>
           </li>
         </ul>
       </section>
@@ -281,9 +281,8 @@
       <section class="k-sec" aria-labelledby="linux">
         <h2 id="linux">Linux (preview)</h2>
         <p>
-          Glowbar also runs on Linux. It's a preview that you build from source: a separate
-          program, written in Rust, that sends the monitor the same lighting commands as the Mac
-          app. It doesn't use a desktop's toolkit or a graphics driver, so it isn't tied to one
+          Glowbar also runs on Linux. It's a preview: a separate program, written in Rust, that
+          sends the monitor the same lighting commands as the Mac app. It doesn't use a desktop's toolkit or a graphics driver, so it isn't tied to one
           desktop (GNOME, KDE Plasma, Cinnamon, COSMIC) or to X11 or Wayland. So far it has been
           tested on Linux Mint with Cinnamon.
         </p>
@@ -309,15 +308,24 @@
             monitor reconnects.</li>
           <li><strong>The same Home Assistant light</strong> as the Mac app, over MQTT.</li>
         </ul>
-        <pre><code>git clone https://github.com/Kombuchelada/glowbar.git
-cd glowbar
-cargo install --path linux
-glowbar app</code></pre>
         <p>
-          Building it needs Rust 1.95 or later and no other libraries. Linux gives a new USB HID device to root only, so there's one more step: a udev rule
-          that lets your user open the lighting controller. The
+          Install it from the
+          <a href="https://kombuchelada.github.io/packages/">package repository</a>: that page has
+          the few lines that add it for apt (Debian, Ubuntu, Linux Mint), dnf (Fedora and the RHEL
+          family) or pacman (Arch). Then Glowbar installs, and updates, with the rest of your system,
+          with whichever of these is yours:
+        </p>
+        <pre><code>sudo apt install glowbar
+sudo dnf install glowbar
+sudo pacman -S glowbar</code></pre>
+        <p>
+          Each <a href="https://github.com/Kombuchelada/glowbar/releases/latest">release</a> also
+          has the single packages and an AppImage that runs on any distribution, for x86-64 and
+          64-bit ARM. A package puts Glowbar in the applications menu and lets your user open the
+          monitor's lighting controller, which Linux otherwise gives to root only. The
           <a href="https://github.com/Kombuchelada/glowbar/blob/main/docs/LINUX.md">Linux guide</a>
-          has it, along with the applications-menu entry, starting at login and Home Assistant.
+          has every way to install it, along with starting at login, Home Assistant and building
+          from source.
         </p>
       </section>
 
@@ -404,7 +412,7 @@ glowbar set off</code></pre>
           </details>
           <details>
             <summary>Does Glowbar work on Linux?</summary>
-            <p>Yes, as a <a href="#linux">preview</a> that you build from source with a Rust toolchain. It has a window, a tray icon, the <code>glowbar</code> command-line tool, a background service and Home Assistant support, and runs under X11 and Wayland.</p>
+            <p>Yes, as a <a href="#linux">preview</a>, with packages for apt, dnf and pacman and an AppImage. It has a window, a tray icon, the <code>glowbar</code> command-line tool, a background service and Home Assistant support, and runs under X11 and Wayland.</p>
           </details>
           <details>
             <summary>How do I turn off the LED lights on my monitor from a Mac?</summary>
@@ -434,7 +442,7 @@ glowbar set off</code></pre>
         <ul>
           <li><a href="https://github.com/Kombuchelada/glowbar">Source code on GitHub</a></li>
           <li><a href="https://github.com/Kombuchelada/glowbar/releases">Releases and changelog</a></li>
-          <li><a href="https://github.com/Kombuchelada/glowbar/blob/main/docs/LINUX.md">Glowbar on Linux</a>: building, installing and using the preview</li>
+          <li><a href="https://github.com/Kombuchelada/glowbar/blob/main/docs/LINUX.md">Glowbar on Linux</a>: installing and using the preview</li>
           <li><a href="https://github.com/Kombuchelada/glowbar/blob/main/docs/PROTOCOL.md">Lighting protocol</a>: the USB commands and every effect's parameters</li>
           <li><a href="https://github.com/Kombuchelada/glowbar/issues/new?template=monitor-report.yml">Report how Glowbar works with your monitor</a></li>
           <li><a href="posts/standby-usb-power-cycle/">The monitor that turned its lights back on every 30 seconds</a>: how the standby fix was found</li>

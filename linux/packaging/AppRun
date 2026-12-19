@@ -1,0 +1,6 @@
+#!/bin/sh
+# What an AppImage runs. With no arguments it opens the window; with arguments it's the
+# glowbar command-line tool, so `./Glowbar-x86_64.AppImage set off` works.
+here="$(dirname "$(readlink -f "$0")")"
+[ "$#" -eq 0 ] && set -- app
+exec "$here/usr/bin/glowbar" "$@"

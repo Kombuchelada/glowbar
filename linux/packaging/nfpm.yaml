@@ -1,0 +1,122 @@
+# What goes in the .deb, the .rpm and the Arch package. pack.sh runs nfpm with this from the
+# repository root, with the files it prepared in build/linux-stage.
+name: glowbar
+arch: ${PACKAGE_ARCH}
+platform: linux
+version: ${PACKAGE_VERSION}
+# The package's own revision of that version: raise it to publish a packaging fix.
+release: 1
+section: utils
+priority: optional
+maintainer: Kombuchelada <Kombuchelada@users.noreply.github.com>
+vendor: Kombuchelada
+homepage: https://kombuchelada.github.io/glowbar/
+license: MIT
+description: |
+  Controls the light bar on AORUS FO-series monitors
+  A window, a tray icon and a command-line tool that set the effect, color, speed
+  and brightness of the monitor's LED light bar over USB, and send them again
+  whenever the monitor reconnects.
+
+# The modes are spelled out: a checkout's files can be group-writable.
+contents:
+  - src: build/linux-stage/glowbar
+    dst: /usr/bin/glowbar
+    file_info:
+      mode: 0755
+  - src: build/linux-stage/glowbar.desktop
+    dst: /usr/share/applications/glowbar.desktop
+    file_info:
+      mode: 0644
+  # The applications-menu icon in each size, as pack.sh staged them.
+  - src: build/linux-stage/icons
+    dst: /usr/share/icons
+    type: tree
+  # Lets the person logged in open the lighting controller.
+  - src: linux/udev/70-glowbar.rules
+    dst: /usr/lib/udev/rules.d/70-glowbar.rules
+    file_info:
+      mode: 0644
+  # Not enabled by the package: `systemctl --user enable --now glowbar` turns it on.
+  - src: build/linux-stage/glowbar.service
+    dst: /usr/lib/systemd/user/glowbar.service
+    file_info:
+      mode: 0644
+  # Not in /etc/xdg/autostart: copying it to ~/.config/autostart is the user's choice.
+  - src: build/linux-stage/glowbar-autostart.desktop
+    dst: /usr/share/glowbar/autostart/glowbar.desktop
+    file_info:
+      mode: 0644
+  - src: LICENSE
+    dst: /usr/share/doc/glowbar/copyright
+    file_info:
+      mode: 0644
+    packager: deb
+  - src: LICENSE
+    dst: /usr/share/licenses/glowbar/LICENSE
+    file_info:
+      mode: 0644
+    packager: rpm
+  - src: LICENSE
+    dst: /usr/share/licenses/glowbar/LICENSE
+    file_info:
+      mode: 0644
+    packager: archlinux
+
+scripts:
+  postinstall: linux/packaging/udev-reload.sh
+  postremove: linux/packaging/udev-reload.sh
+
+# The binary is linked to the C library alone. The window loads the Wayland or X11 libraries
+# when it opens, so they're recommended, not required: the command-line tool and the service
+# run without them.
+overrides:
+  deb:
+    depends:
+      - libc6 (>= 2.28)
+      - libgcc-s1 | libgcc1
+    recommends:
+      - libwayland-client0
+      - libxkbcommon0
+      - libxkbcommon-x11-0
+      - libx11-6
+      - libx11-xcb1
+      - libxcursor1
+      - libxi6
+  rpm:
+    depends:
+      - glibc >= 2.28
+      - libgcc
+    recommends:
+      - libwayland-client
+      - libxkbcommon
+      - libxkbcommon-x11
+      - libX11
+      - libX11-xcb
+      - libXcursor
+      - libXi
+  archlinux:
+    depends:
+      - glibc
+      - gcc-libs
+    # Arch has no recommended packages: these show as optional dependencies.
+    recommends:
+      - "wayland: the window on Wayland"
+      - "libxkbcommon: the window"
+      - "libxkbcommon-x11: the window on X11"
+      - "libx11: the window on X11"
+      - "libxcursor: the window on X11"
+      - "libxi: the window on X11"
+
+deb:
+  # xz, which every dpkg reads. Debian 11's doesn't read zstd.
+  compression: xz
+
+rpm:
+  group: Applications/System
+  summary: Controls the light bar on AORUS FO-series monitors
+
+archlinux:
+  packager: Kombuchelada <Kombuchelada@users.noreply.github.com>
+  scripts:
+    postupgrade: linux/packaging/udev-reload.sh

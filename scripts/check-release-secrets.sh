@@ -15,6 +15,7 @@ required=(
   NOTARY_KEY_ID
   NOTARY_ISSUER
   HOMEBREW_TAP_TOKEN
+  PACKAGES_REPO_TOKEN
 )
 
 missing=()

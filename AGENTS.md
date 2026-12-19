@@ -32,6 +32,7 @@ cargo clippy --all-targets --no-default-features --features tray -- -D warnings
 cargo clippy --all-targets --no-default-features --features home-assistant -- -D warnings
 cargo clippy --all-targets --no-default-features --features window -- -D warnings
 cargo test
+../scripts/linux-packages.sh && ../scripts/linux-packages-check.sh   # needs docker
 ../scripts/linux-tray-check.sh             # after a change to the tray; needs bwrap, not run by CI
 ../scripts/linux-home-assistant-check.sh   # after a change to Home Assistant; needs bwrap and docker, not run by CI
 ../scripts/linux-window-check.sh           # after a change to the window or the tray; needs bwrap, Xvfb and AT-SPI, not run by CI
@@ -58,7 +59,9 @@ controller can change the light bar.
   `glowbar tray` when no service is running, and what it saves a running service sends. To
   run the tray, the daemon or the window, use `scripts/linux-tray-check.sh`,
   `scripts/linux-home-assistant-check.sh` or `scripts/linux-window-check.sh`, which give
-  them an empty `/dev` and settings of their own.
+  them an empty `/dev` and settings of their own. Installing a package on a machine with
+  the monitor is the maintainer's too: `scripts/linux-packages-check.sh` installs them in
+  containers, which have no device nodes, and runs only `glowbar effects`.
 - Tests and harnesses stay off USB: check report bytes through `ReportBuilder`, and give
   anything that needs a controller a fake one. Nothing a test starts creates a
   `LightingControllerBrowser`, opens an `IOHIDDevice`, or opens a `/dev/hidraw*` node.
@@ -91,5 +94,6 @@ arrays from small typed pieces, like `foHeader` in `ReportBuilderTests.swift`.
 - A user-visible change adds a line under `## [Unreleased]` in `CHANGELOG.md`; each release's
   notes come from its section there.
 - Releasing: follow `docs/RELEASING.md` (version bump, changelog section, then a `v<version>`
-  tag). The tag publishes a signed, notarized release, so push one only when the maintainer
-  asks.
+  tag). The tag publishes a signed, notarized release and the Linux packages
+  ([ADR 0009](docs/adr/0009-linux-packages-and-repositories.md)), so push one only when the
+  maintainer asks.

@@ -1,11 +1,13 @@
 # Publishes a release when a v<version> tag is pushed: builds the universal app, signs it with
 # Developer ID, notarizes the app and the installer package with an App Store Connect API
 # key, creates the GitHub release with its notes from CHANGELOG.md, then opens a pull request
-# on the Homebrew tap. docs/RELEASING.md lists the secrets and the steps.
+# on the Homebrew tap. Alongside, it builds the Linux packages for x86-64 and 64-bit ARM,
+# attaches them to the release and has Kombuchelada/packages rebuild the apt, dnf and pacman
+# repositories. docs/RELEASING.md lists the secrets and the steps.
 #
 # Running it by hand (workflow_dispatch) is a dry run: it builds and packages with an ad-hoc
-# signature and no secrets, shows the release notes it would publish in the run summary, and
-# publishes nothing.
+# signature and no secrets, shows the release notes it would publish in the run summary,
+# builds and checks the Linux packages, and publishes nothing.
 name: Release
 
 on:
@@ -55,6 +57,7 @@ jobs:
           NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
           NOTARY_ISSUER: ${{ secrets.NOTARY_ISSUER }}
           HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          PACKAGES_REPO_TOKEN: ${{ secrets.PACKAGES_REPO_TOKEN }}
         run: scripts/check-release-secrets.sh
 
       - name: Check the tag matches the app version
@@ -234,3 +237,60 @@ jobs:
             gh pr create --repo "$TAP" --base main --head "$branch" --title "glowbar $VERSION" \
               --body "Updates Glowbar to [$VERSION](https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG). The sha256 is of \`Glowbar-$VERSION.zip\` as uploaded to the release. Opened by the [release workflow]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
           fi
+
+  linux-packages:
+    name: Linux packages (${{ matrix.machine }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - machine: x86_64
+            runner: ubuntu-24.04
+          - machine: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # Fails if linux/Cargo.toml and Resources/Info.plist disagree on the version. The
+      # release job checks the tag against Info.plist, so the tag covers both.
+      - name: Build the .deb, the .rpm, the Arch package and the AppImage
+        run: scripts/linux-packages.sh
+      - name: Install each one in a clean container
+        run: scripts/linux-packages-check.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-packages-${{ matrix.machine }}
+          path: build/linux-packages/
+          if-no-files-found: error
+
+  linux-release:
+    name: Attach the Linux packages and update the repositories
+    needs: [release, linux-packages]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: linux-packages-*
+          merge-multiple: true
+          path: packages
+      - name: Attach them to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -l packages
+          gh release upload "$TAG" packages/* --repo "$GITHUB_REPOSITORY" --clobber
+      # The repositories are built from the releases' files, so this comes last.
+      - name: Have Kombuchelada/packages rebuild the apt, dnf and pacman repositories
+        env:
+          # Fine-grained token with Actions (read and write) on Kombuchelada/packages.
+          GH_TOKEN: ${{ secrets.PACKAGES_REPO_TOKEN }}
+        run: |
+          gh workflow run publish.yml --repo Kombuchelada/packages
+          echo "Started https://github.com/Kombuchelada/packages/actions/workflows/publish.yml" >> "$GITHUB_STEP_SUMMARY"

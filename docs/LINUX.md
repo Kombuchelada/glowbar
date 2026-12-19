@@ -6,19 +6,110 @@ kernel's hidraw interface, so it works the same under X11 and Wayland and on any
 
 It's a preview: a window, the command-line tool, a tray icon, a background service that
 sends your settings again when the monitor reconnects, and the light bar as a light in Home
-Assistant. [ADR 0007](adr/0007-linux-tool-in-rust.md) and
+Assistant. There are packages for apt, dnf and pacman, and an AppImage.
+[ADR 0007](adr/0007-linux-tool-in-rust.md) and
 [ADR 0008](adr/0008-linux-window-drawn-on-the-cpu.md) have the design.
 
 ## Requirements
 
-- A Linux kernel with hidraw (every mainstream distribution has it).
-- A Rust toolchain, 1.95 or later, to build it. No libraries have to be installed for it:
-  the window brings its own fonts and draws without a graphics driver.
+- A Linux kernel with hidraw (every mainstream distribution has it), on x86-64 or 64-bit
+  ARM. The packages run on anything with glibc 2.28 or later: Debian 10, Ubuntu 18.10,
+  RHEL 8, and everything since.
+- No libraries beyond the C library: the window brings its own fonts and draws without a
+  graphics driver. It loads the Wayland or X11 client libraries when it opens, which every
+  desktop has, and which the packages name so a minimal system gets them too.
 - For the tray icon, a panel that shows StatusNotifierItem icons: KDE Plasma and Cinnamon do,
   and GNOME does with the AppIndicator extension.
 - The monitor's USB upstream cable (USB-C or USB-B) connected to the computer, as on the Mac.
 
-## Build and install
+## Install
+
+### From the package repository
+
+Add the repository once, and Glowbar installs and updates with the rest of your system.
+The repositories are at [kombuchelada.github.io/packages](https://kombuchelada.github.io/packages/),
+which also has the signing key's fingerprint.
+
+Debian, Ubuntu, Linux Mint:
+
+```sh
+sudo install -d -m 0755 /etc/apt/keyrings
+sudo curl -fsSL -o /etc/apt/keyrings/kombuchelada.asc https://kombuchelada.github.io/packages/key.asc
+echo "deb [signed-by=/etc/apt/keyrings/kombuchelada.asc] https://kombuchelada.github.io/packages/apt stable main" | sudo tee /etc/apt/sources.list.d/kombuchelada.list
+sudo apt update
+sudo apt install glowbar
+```
+
+Fedora, RHEL, AlmaLinux, Rocky Linux:
+
+```sh
+sudo curl -fsSL -o /etc/yum.repos.d/kombuchelada.repo https://kombuchelada.github.io/packages/rpm/kombuchelada.repo
+sudo dnf install glowbar
+```
+
+Arch Linux:
+
+```sh
+curl -fsSL https://kombuchelada.github.io/packages/key.asc | sudo pacman-key --add -
+sudo pacman-key --lsign-key A268521A4870053F4D8B494E7D226F0F9384A49D
+printf '\n[kombuchelada]\nServer = https://kombuchelada.github.io/packages/arch/$arch\n' | sudo tee -a /etc/pacman.conf
+sudo pacman -Sy glowbar
+```
+
+Then open Glowbar from the applications menu, or run `glowbar app`.
+
+### A single package, or the AppImage
+
+Each [release](https://github.com/Kombuchelada/glowbar/releases) has the same packages
+attached, for `amd64`/`x86_64` and `arm64`/`aarch64`. Installed this way they don't update
+by themselves:
+
+```sh
+sudo apt install ./glowbar_<version>-1_amd64.deb            # Debian, Ubuntu, Linux Mint
+sudo dnf install ./glowbar-<version>-1.x86_64.rpm           # Fedora, RHEL and the like
+sudo pacman -U glowbar-<version>-1-x86_64.pkg.tar.zst       # Arch Linux
+```
+
+The AppImage runs on any distribution without installing anything:
+
+```sh
+chmod +x Glowbar-<version>-x86_64.AppImage
+./Glowbar-<version>-x86_64.AppImage                # opens the window
+./Glowbar-<version>-x86_64.AppImage set off        # with arguments, it's the glowbar command
+```
+
+An AppImage can't install the udev rule that lets you open the controller, so do that once
+yourself. The rule is inside it:
+
+```sh
+./Glowbar-<version>-x86_64.AppImage --appimage-extract usr/lib/udev/rules.d/70-glowbar.rules
+sudo install -m 644 squashfs-root/usr/lib/udev/rules.d/70-glowbar.rules /etc/udev/rules.d/
+sudo udevadm control --reload
+sudo udevadm trigger --subsystem-match=hidraw
+```
+
+The `.zsync` file next to it is for AppImage updaters such as AppImageUpdate, which find the
+newest release and download only what changed.
+
+### What a package installs
+
+| File | What it's for |
+| --- | --- |
+| `/usr/bin/glowbar` | The program: the window, the tray icon, the service and the command line |
+| `/usr/share/applications/glowbar.desktop` and the icon | Glowbar in the applications menu |
+| `/usr/lib/udev/rules.d/70-glowbar.rules` | Lets whoever is logged in at the computer open the lighting controller. The package has udev apply it right away |
+| `/usr/lib/systemd/user/glowbar.service` | The [background service](#keep-your-settings-when-the-monitor-reconnects) without a tray icon. Not enabled until you enable it |
+| `/usr/share/glowbar/autostart/glowbar.desktop` | The [tray icon at login](#tray-icon), once you copy it to `~/.config/autostart` |
+
+Nothing starts by itself after installing: open Glowbar once and it keeps running in the tray
+until you log out. After an update, the Glowbar that's running is still the old one until you
+quit it and open it again, or log in again.
+
+Removing the package removes all of it. Your settings stay in `~/.config/glowbar`.
+
+### Build from source
+
+With a Rust toolchain, 1.95 or later:
 
 ```sh
 git clone https://github.com/Kombuchelada/glowbar.git
@@ -31,10 +122,8 @@ Assistant out, and with them every dependency but `libc`. Add `--features window
 `--features tray` or `--features home-assistant` to keep one of them, or two with a comma
 between.
 
-### Let your user open the controller
-
-Linux gives a new HID device node to root only. This udev rule gives the lighting controller
-to whoever is logged in at the computer:
+Linux gives a new HID device node to root only. This udev rule, which the packages install
+for you, gives the lighting controller to whoever is logged in at the computer:
 
 ```sh
 sudo install -m 644 linux/udev/70-glowbar.rules /etc/udev/rules.d/
@@ -43,6 +132,15 @@ sudo udevadm trigger --subsystem-match=hidraw
 ```
 
 To undo it, delete `/etc/udev/rules.d/70-glowbar.rules` and run the last two commands again.
+
+The desktop entries and the systemd unit in `linux/` expect the binary where `cargo install`
+put it, `~/.cargo/bin/glowbar`. Copy them into place yourself:
+
+```sh
+mkdir -p ~/.local/share/applications ~/.local/share/icons
+cp linux/applications/glowbar.desktop ~/.local/share/applications/      # the applications menu
+cp -r linux/icons/hicolor ~/.local/share/icons/                         # and its icon
+```
 
 ## Usage
 
@@ -65,7 +163,8 @@ CLI's.
 `$XDG_CONFIG_HOME` if you set it). It saves them even when the monitor isn't connected.
 
 `glowbar list` only reads `/sys`, so it works before the udev rule is installed. If `info` or
-`set` says it has no permission to open `/dev/hidrawN`, the rule isn't in effect yet.
+`set` says it has no permission to open `/dev/hidrawN`, the rule isn't in effect yet:
+replugging the monitor's USB cable applies it.
 
 ## The Glowbar window
 
@@ -90,16 +189,6 @@ as you make it.
 - The first line says whether the monitor is connected. If the settings can't reach the
   light bar, the line under it says why.
 
-To have Glowbar in the applications menu:
-
-```sh
-mkdir -p ~/.local/share/applications ~/.local/share/icons/hicolor/scalable/apps
-cp linux/applications/glowbar.desktop ~/.local/share/applications/
-cp linux/icons/glowbar.svg ~/.local/share/icons/hicolor/scalable/apps/
-```
-
-The entry expects the binary at `~/.cargo/bin/glowbar`.
-
 The window is drawn by Glowbar itself, not by a desktop's toolkit, so it doesn't depend on
 which desktop you run (GNOME, Cinnamon, KDE Plasma, COSMIC), on X11 or Wayland, or on
 graphics acceleration. So far it has been tried under Cinnamon on X11 and as a Wayland
@@ -121,10 +210,11 @@ start it at login:
 
 ```sh
 mkdir -p ~/.config/autostart
-cp linux/autostart/glowbar.desktop ~/.config/autostart/
+cp /usr/share/glowbar/autostart/glowbar.desktop ~/.config/autostart/
 ```
 
-The entry expects the binary at `~/.cargo/bin/glowbar`. To try it now, run `glowbar tray`.
+Built from source, the entry to copy is `linux/autostart/glowbar.desktop`. To try it now, run
+`glowbar tray`.
 
 ## Keep your settings when the monitor reconnects
 
@@ -136,15 +226,13 @@ icon does the same, so this is for a computer where you don't want the icon. To 
 whenever you're logged in:
 
 ```sh
-mkdir -p ~/.config/systemd/user
-cp linux/systemd/glowbar.service ~/.config/systemd/user/
-systemctl --user daemon-reload
 systemctl --user enable --now glowbar
 ```
 
-The unit expects the binary where `cargo install` put it, `~/.cargo/bin/glowbar`. It only
-sends something when the controller appears, and nothing at all until `glowbar set` has saved
-settings.
+Built from source, put the unit in place first: `mkdir -p ~/.config/systemd/user`,
+`cp linux/systemd/glowbar.service ~/.config/systemd/user/` and
+`systemctl --user daemon-reload`. It only sends something when the controller appears, and
+nothing at all until `glowbar set` has saved settings.
 
 `journalctl --user -u glowbar` shows a line for every time it sent the settings. That log is
 the way to tell that it works: pulling the USB cable doesn't make the light bar forget its
@@ -153,12 +241,8 @@ effect (the monitor still powers it), so the bar looks the same before and after
 The settings go out as soon as udev has handed the device to you. When the monitor's whole
 USB hub comes back at once, that can be two or three seconds after the controller appears.
 
-To stop and remove it:
-
-```sh
-systemctl --user disable --now glowbar
-rm ~/.config/systemd/user/glowbar.service
-```
+To stop it, `systemctl --user disable --now glowbar`. A unit you copied in yourself is at
+`~/.config/systemd/user/glowbar.service`.
 
 ## Home Assistant
 
@@ -222,6 +306,8 @@ cargo clippy --all-targets --no-default-features --features window -- -D warning
 ../scripts/linux-home-assistant-check.sh                          # Home Assistant, in a sandbox
 ../scripts/linux-window-check.sh                                  # the window on X11, in a sandbox
 ../scripts/linux-window-check.sh --wayland                        # and on Wayland
+../scripts/linux-packages.sh                                      # the packages, built in Docker
+../scripts/linux-packages-check.sh                                # each one installed in a clean container
 ```
 
 The tests stay off USB: they check report bytes against
@@ -241,6 +327,17 @@ Wayland one under Cinnamon's compositor, and uses it the way a screen reader wou
 shows, that a click saves the setting, that it follows the settings file, that opening it
 starts the service and closing it leaves the service running, and that Quit Glowbar and the
 tray's Quit leave nothing running. `--screenshot <file.png>` keeps a picture of it.
+
+`scripts/linux-packages.sh` builds the .deb, the .rpm, the Arch package and the AppImage in
+Docker (`linux/packaging/`), against the oldest C library the packages support, and
+`scripts/linux-packages-check.sh` installs each one in a clean container of Debian, Ubuntu,
+AlmaLinux 8, Fedora and Arch: the files and their modes, that the binary runs there, that
+every library it can load came with the package, and that removing it leaves nothing behind.
+[ADR 0009](adr/0009-linux-packages-and-repositories.md) has the reasons, and
+[RELEASING.md](RELEASING.md) how a release publishes them.
+
+The applications-menu icon is the Mac app's. `scripts/linux-icons.sh` makes
+`linux/icons/hicolor` from `assets/icon.png` again after that changes.
 
 `scripts/linux-window-pictures.sh` makes the pictures of the window in `docs/images` again
 after its looks change. It draws the panel with the window's own code and no display.
