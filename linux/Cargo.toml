@@ -2,28 +2,48 @@
 name = "glowbar"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.95"
 description = "Controls the LED light bar on AORUS FO-series monitors from Linux"
 license = "MIT"
 repository = "https://github.com/Kombuchelada/glowbar"
 publish = false
 
 [dependencies]
+# The window: egui lays it out, in fonts of its own so it looks the same on every desktop,
+# winit opens it on X11 or Wayland, and softbuffer puts the pixels drawn in `raster` on it.
+# No graphics driver is loaded. libwayland is loaded when there is a Wayland session, not
+# linked, and a window on a desktop that draws no title bars (GNOME on Wayland) gets one.
+egui = { version = "0.38.1", default-features = false, features = ["default_fonts"], optional = true }
+egui-winit = { version = "0.38.1", default-features = false, features = ["accesskit", "clipboard", "wayland", "x11"], optional = true }
+softbuffer = { version = "0.4.6", default-features = false, features = ["wayland", "wayland-dlopen", "x11", "x11-dlopen"], optional = true }
+winit = { version = "0.30.13", default-features = false, features = ["rwh_06", "wayland", "wayland-csd-adwaita", "wayland-dlopen", "x11"], optional = true }
 ksni = { version = "0.3.9", default-features = false, features = ["blocking", "async-io"], optional = true }
 libc = "0.2"
 rumqttc = { version = "0.25.1", optional = true }
 serde_json = { version = "1.0.157", optional = true }
 
 [features]
-default = ["tray", "home-assistant"]
+default = ["tray", "home-assistant", "window"]
 # The tray icon (`glowbar tray`).
 tray = ["dep:ksni"]
 # The light bar as a light in Home Assistant, over MQTT.
 home-assistant = ["dep:rumqttc", "dep:serde_json"]
-# Without either feature the crate's only dependency is libc.
+# The application window (`glowbar app`).
+window = ["dep:egui", "dep:egui-winit", "dep:softbuffer", "dep:winit"]
+# Without any of them the crate's only dependency is libc.
+
+# The window brings in a good deal of code that it uses little of. Optimizing the program as
+# a whole leaves that out: the binary is some 40% smaller.
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
 
 [lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
 
 [lints.clippy]
 all = { level = "deny", priority = -1 }
+
+[dev-dependencies]
+egui_kittest = "0.38.1"

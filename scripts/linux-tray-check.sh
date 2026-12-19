@@ -41,7 +41,6 @@ echo "ok    tray item on the bus: $name"
 
 property() { "${bus[@]}" get-property "$name" /StatusNotifierItem org.kde.StatusNotifierItem "$1"; }
 [ "$(property Id)" = 's "glowbar"' ] || fail "Id is $(property Id)"
-[ "$(property ItemIsMenu)" = 'b true' ] || fail "ItemIsMenu is $(property ItemIsMenu), so a left click would not open the menu"
 sizes="$("${bus[@]}" --json=short get-property "$name" /StatusNotifierItem org.kde.StatusNotifierItem IconPixmap \
   | python3 -I -c 'import json,sys; print(" ".join(f"{w}x{h}" if len(d)==w*h*4 else f"{w}x{h}:BAD" for w,h,d in json.load(sys.stdin)["data"]))')"
 case "$sizes" in *BAD*|"") fail "icon pixmaps are the wrong size: $sizes" ;; esac
@@ -64,10 +63,15 @@ echo "$menu" | awk -F'\t' '$2 == 1 {print "      " $3}'
 # /sys still lists a monitor that is plugged into this machine, though its node is not in
 # the sandbox's /dev. `glowbar list` reads only /sys.
 if "$binary" list > /dev/null 2>&1; then status="Monitor connected"; else status="No monitor connected"; fi
+# A left click opens the window in a build that has one, and the menu in one that doesn't.
+# scripts/linux-window-check.sh clicks Open Glowbar; there is no display to open it on here.
+if echo "$menu" | awk -F'\t' '$2 == 1 && $3 == "Open Glowbar" {found = 1} END {exit !found}'; then is_menu=false; else is_menu=true; fi
+[ "$(property ItemIsMenu)" = "b $is_menu" ] || fail "ItemIsMenu is $(property ItemIsMenu), so a left click would open the wrong thing"
 for label in "$status" "Effect: Static" "Color: Orange" "Speed: 3" "Brightness: 100%" "Send Again" "Quit"; do
   echo "$menu" | awk -F'\t' -v label="$label" '$2 == 1 && $3 == label {found = 1} END {exit !found}' || fail "no top-level menu item \"$label\""
 done
 echo "ok    menu shows the default settings under the status line \"$status\""
+if $is_menu; then echo "ok    a left click opens the menu: this build has no window"; else echo "ok    a left click opens the window, which the menu's Open Glowbar does too"; fi
 
 off="$(echo "$menu" | awk -F'\t' '$2 == 2 && $3 == "Off" {print $1}')"
 [ -n "$off" ] || fail "no Off option in the Effect submenu"

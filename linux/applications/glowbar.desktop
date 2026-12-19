@@ -1,0 +1,14 @@
+# Puts Glowbar in the applications menu. Install it with the commands in docs/LINUX.md.
+[Desktop Entry]
+Type=Application
+Name=Glowbar
+GenericName=Monitor Light Bar
+Comment=Choose the effect, color, speed and brightness of the monitor's light bar
+# Where `cargo install --path linux` puts the binary.
+Exec=sh -c "exec \\"\\$HOME/.cargo/bin/glowbar\\" app"
+Icon=glowbar
+Terminal=false
+Categories=Settings;HardwareSettings;
+Keywords=monitor;light;LED;RGB;
+# The window's application ID, so a Wayland desktop gives it this entry's name and icon.
+StartupWMClass=glowbar

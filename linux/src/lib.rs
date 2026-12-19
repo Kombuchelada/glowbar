@@ -10,6 +10,8 @@
 //! - [`menu`] and [`icon`] are the tray icon's menu and picture, apart from any tray library.
 //! - [`home_assistant`] is the light bar as a Home Assistant device: the MQTT messages to
 //!   publish and what the ones received ask for. Behind the `home-assistant` feature.
+//! - [`window`] is what the application window shows and what using it changes, and
+//!   [`raster`] draws it. Behind the `window` feature.
 //! - [`cli`] parses the command line.
 
 pub mod cli;
@@ -21,6 +23,10 @@ pub mod icon;
 pub mod lock;
 pub mod menu;
 pub mod protocol;
+#[cfg(feature = "window")]
+pub mod raster;
 pub mod restore;
 pub mod settings;
 pub mod watch;
+#[cfg(feature = "window")]
+pub mod window;

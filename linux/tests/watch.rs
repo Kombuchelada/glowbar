@@ -6,6 +6,7 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
+use glowbar::lock::InstanceLock;
 use glowbar::protocol::{Effect, LightingSettings};
 use glowbar::restore::NodeEvent;
 use glowbar::settings;
@@ -123,4 +124,28 @@ fn reports_the_home_assistant_file_apart_from_the_settings_beside_it() {
     assert_eq!(events_now(&mut watcher), [Event::HomeAssistantChanged]);
     fs::remove_file(&settings_file).expect("remove");
     assert_eq!(events_now(&mut watcher), []);
+}
+
+#[test]
+fn reports_the_service_starting_speaking_and_ending_but_not_being_looked_up() {
+    let lock_file = scratch("service-run").join("glowbar.lock");
+    let mut watcher = Watcher::new(&scratch("service-devices")).expect("watch");
+    watcher.watch_service(&lock_file).expect("watch the lock");
+    // One change to the file may be reported more than once; what matters is that it is.
+    let reported = |events: Vec<Event>| !events.is_empty() && events.iter().all(|event| *event == Event::ServiceChanged);
+
+    let service = InstanceLock::acquire(&lock_file).expect("lock").expect("free");
+    assert!(reported(events_now(&mut watcher)), "the service started");
+
+    service.say("No permission to open /dev/hidraw3.").expect("say");
+    assert!(reported(events_now(&mut watcher)), "the service has a problem to report");
+
+    // The window looks the service up each time it hears of a change. If looking were a
+    // change too, it would never stop.
+    assert!(InstanceLock::holder(&lock_file).expect("look").is_some());
+    assert_eq!(events_now(&mut watcher), []);
+
+    // However the service ends, its lock file is closed.
+    drop(service);
+    assert!(reported(events_now(&mut watcher)), "the service ended");
 }
