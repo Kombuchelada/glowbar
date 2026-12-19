@@ -35,7 +35,7 @@ cargo test
 ../scripts/linux-packages.sh && ../scripts/linux-packages-check.sh   # needs docker
 ../scripts/linux-tray-check.sh             # after a change to the tray; needs bwrap, not run by CI
 ../scripts/linux-home-assistant-check.sh   # after a change to Home Assistant; needs bwrap and docker, not run by CI
-../scripts/linux-window-check.sh           # after a change to the window or the tray; needs bwrap, Xvfb and AT-SPI, not run by CI
+../scripts/linux-window-check.sh           # after a change to the window or the tray; builds the release binary; needs bwrap, Xvfb and AT-SPI, not run by CI
 ../scripts/linux-window-check.sh --wayland # the same with the window on Wayland; needs muffin too
 ```
 

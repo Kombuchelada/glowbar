@@ -31,8 +31,9 @@ if [ "$kind" = appimage ]; then
   cp /packages/Glowbar-"$version"-"$(uname -m)".AppImage /tmp/Glowbar.AppImage
   cd /tmp
   # A container has no FUSE, so the AppImage unpacks itself to run.
-  ./Glowbar.AppImage --appimage-extract-and-run effects | grep -q '^staticColor' \
-    || fail "the AppImage didn't run glowbar effects"
+  # Read whole before it's searched: see the note at the next `glowbar effects`.
+  effects="$(./Glowbar.AppImage --appimage-extract-and-run effects)"
+  grep -q '^staticColor' <<< "$effects" || fail "the AppImage didn't run glowbar effects"
   ok "the AppImage runs with nothing else installed"
   information="$(./Glowbar.AppImage --appimage-updateinformation)"
   [ "$information" = "gh-releases-zsync|Kombuchelada|glowbar|latest|Glowbar-*-$(uname -m).AppImage.zsync" ] \
@@ -101,16 +102,20 @@ ok "its ${#files[@]} files are in place"
 
 # Fedora's /usr/sbin is a link to /usr/bin and comes first on root's PATH.
 [ "$(readlink -f "$(command -v glowbar)")" = /usr/bin/glowbar ] || fail "glowbar isn't on the PATH, where the desktop entries expect it"
-glowbar effects | grep -q '^staticColor' || fail "glowbar effects didn't list the effects"
+# Each list is read whole before it's searched: a search that stops at the first match
+# closes the pipe on whatever is still writing to it, and that counts as a failure.
+effects="$(glowbar effects)"
+grep -q '^staticColor' <<< "$effects" || fail "glowbar effects didn't list the effects"
 ok "the binary runs here"
 
 # The window loads these when it opens. The package manager has to have brought them.
 libraries="$(grep -aoE 'lib[A-Za-z0-9_+-]+\.so\.[0-9]+' /usr/bin/glowbar | sort -u)"
 # The C library is always among them: without it, the search above has stopped finding names.
 grep -qx 'libc\.so\.6' <<< "$libraries" || fail "couldn't read the library names out of the binary"
+installed="$(ldconfig -p)"
 missing=""
 for library in $libraries; do
-  ldconfig -p | grep -qF "$library " || missing="$missing $library"
+  grep -qF "$library " <<< "$installed" || missing="$missing $library"
 done
 [ -z "$missing" ] || fail "libraries the binary can load aren't installed:$missing"
 ok "every library the binary can load is installed"

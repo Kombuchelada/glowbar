@@ -163,10 +163,7 @@ impl Window {
             });
         } else if holder(SERVICE_LOCK).is_none() {
             match start(SERVICE) {
-                Ok(()) => {
-                    service_due = Some(Instant::now() + SERVICE_START);
-                    window.request_repaint_after(SERVICE_START);
-                }
+                Ok(()) => service_due = Some(Instant::now() + SERVICE_START),
                 Err(error) => {
                     own_problem = Some(format!("Could not start Glowbar in the background, so changes are saved but not sent: {error}"))
                 }
@@ -212,20 +209,43 @@ impl Window {
         self.look();
     }
 
-    fn save_when_due(&mut self, window: &egui::Context) {
-        if !self.unsaved {
-            return;
+    /// When a change that's waiting should be saved: now, or a moment after the save
+    /// before it.
+    fn save_due(&self) -> Option<Instant> {
+        self.unsaved.then(|| self.last_save.map_or_else(Instant::now, |at| at + SAVE_EVERY))
+    }
+
+    /// Saves a waiting change whose time has come. Returns whether it did.
+    fn save_when_due(&mut self) -> bool {
+        let due = self.save_due().is_some_and(|at| at <= Instant::now());
+        if due {
+            self.save();
         }
-        match self.last_save.and_then(|at| SAVE_EVERY.checked_sub(at.elapsed())) {
-            Some(wait) => window.request_repaint_after(wait),
-            None => self.save(),
+        due
+    }
+
+    /// When something is next due with nothing happening in the window: `keep_time` is to
+    /// be called then.
+    fn due(&self) -> Option<Instant> {
+        self.save_due().into_iter().chain(self.service_due).min()
+    }
+
+    /// Does what has come due. Returns whether the window has something new to show.
+    fn keep_time(&mut self) -> bool {
+        let saved = self.save_when_due();
+        let waited = self.service_due.is_some_and(|due| due <= Instant::now());
+        if waited {
+            // Long enough for a service to show up: look again, and say so if none has.
+            self.service_due = None;
+            self.look();
         }
+        saved || waited
     }
 }
 
 impl Window {
     /// Takes in what changed under the window since it was last drawn.
-    fn catch_up(&mut self, window: &egui::Context) {
+    fn catch_up(&mut self) {
         let (mut saved_elsewhere, mut look) = (false, false);
         for event in self.events.try_iter() {
             match event {
@@ -243,14 +263,9 @@ impl Window {
             }
             look = true;
         }
-        if self.service_due.is_some_and(|due| Instant::now() >= due) {
-            self.service_due = None;
-            look = true;
-        }
         if look {
             self.look();
         }
-        self.save_when_due(window);
     }
 
     /// Draws the window's contents and does what was asked in them. Returns whether the
@@ -262,7 +277,7 @@ impl Window {
             // Saving the same settings again is a change to the file, which the service sends.
             Some(Request::Changed | Request::SendAgain) => {
                 self.unsaved = true;
-                self.save_when_due(ui.ctx());
+                self.save_when_due();
             }
             Some(Request::Quit) => quit = true,
             None => {}
@@ -358,7 +373,7 @@ impl Program {
         let size = open.window.inner_size();
         let (Some(width), Some(height)) = (NonZeroU32::new(size.width), NonZeroU32::new(size.height)) else { return Ok(false) };
 
-        open.contents.catch_up(&self.egui);
+        open.contents.catch_up();
         let input = open.input.take_egui_input(&open.window);
         let mut close = false;
         let mut output = self.egui.run_ui(input, |ui| close |= open.contents.ui(ui));
@@ -436,19 +451,24 @@ impl ApplicationHandler<Wake> for Program {
     fn new_events(&mut self, _event_loop: &ActiveEventLoop, _cause: StartCause) {}
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
+        let mut draw = self.draw_at.is_some_and(|at| at <= Instant::now());
+        if draw {
+            self.draw_at = None;
+        }
+        let mut due = None;
+        if let Some(open) = &mut self.open {
+            // What the window is waiting to do, such as saving a change it held back, is
+            // done here when its time comes, whatever is or isn't drawn by then.
+            draw |= open.contents.keep_time();
+            due = open.contents.due();
+            if draw {
+                open.window.request_redraw();
+            }
+        }
         // Nothing is drawn, and nothing runs, until something happens or a time set for it
         // comes.
-        match self.draw_at {
-            Some(at) if at <= Instant::now() => {
-                self.draw_at = None;
-                if let Some(open) = &self.open {
-                    open.window.request_redraw();
-                }
-                event_loop.set_control_flow(ControlFlow::Wait);
-            }
-            Some(at) => event_loop.set_control_flow(ControlFlow::WaitUntil(at)),
-            None => event_loop.set_control_flow(ControlFlow::Wait),
-        }
+        let next = self.draw_at.into_iter().chain(due).min();
+        event_loop.set_control_flow(next.map_or(ControlFlow::Wait, ControlFlow::WaitUntil));
     }
 }
 

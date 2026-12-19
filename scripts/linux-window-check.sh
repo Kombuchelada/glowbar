@@ -7,6 +7,9 @@
 #
 #   ./scripts/linux-window-check.sh [--wayland] [--screenshot <file.png>] [path to the glowbar binary]
 #
+# With no path it builds and runs the optimized binary, the kind that ships. The unoptimized
+# one draws too slowly for two changes to come as close together as they do in the real one.
+#
 # The window is an X11 client of a virtual X display. With --wayland it is a Wayland client
 # of a compositor running on that display: muffin, Cinnamon's, which like GNOME's leaves the
 # title bar for the window to draw.
@@ -28,7 +31,11 @@ while [[ "${1:-}" == --* ]]; do
   esac
 done
 root="$(cd "$(dirname "$0")/.." && pwd)"
-binary="$(realpath "${1:-$root/linux/target/debug/glowbar}")"
+if [ $# -eq 0 ]; then
+  (cd "$root/linux" && cargo build --release --quiet)
+  set -- "$root/linux/target/release/glowbar"
+fi
+binary="$(realpath "$1")"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/config" "$work/run" "$work/home"
@@ -95,6 +102,22 @@ def main():
             found = find(process, "slider", arguments[0])
             if found:
                 return 0 if found[0].set_current_value(float(arguments[1])) else 1
+            done = False
+        elif command == "set-straight-after":
+            # Sets a slider, and sets it again a moment after the first value is in the
+            # settings file: once the window has drawn that change and gone quiet, and sooner
+            # after that save than it saves again.
+            name, first, second, settings, line = arguments
+            found = find(process, "slider", name)
+            if found:
+                if not found[0].set_current_value(float(first)):
+                    return 1
+                while line not in open(settings).read().splitlines():
+                    if time.time() > deadline:
+                        return 1
+                    time.sleep(0.002)
+                time.sleep(0.03)
+                return 0 if found[0].set_current_value(float(second)) else 1
             done = False
         else:
             raise SystemExit(f"unknown command {command}")
@@ -179,7 +202,7 @@ busctl --user set-property org.a11y.Bus /org/a11y/bus org.a11y.Status IsEnabled 
 holder() { flock --nonblock --shared "$XDG_RUNTIME_DIR/$1" true 2>/dev/null || head -n 1 "$XDG_RUNTIME_DIR/$1"; }
 gone() { for _ in $(seq 50); do kill -0 "$1" 2>/dev/null || return 0; sleep 0.1; done; return 1; }
 saved() { for _ in $(seq 50); do grep -qx "$1" "$settings" 2>/dev/null && return 0; sleep 0.1; done; return 1; }
-open_window() { "${glowbar[@]}" app 2>> "$work/log.window" & window=$!; ui "$window" wait || fail "no window appeared"; }
+open_window() { "${glowbar[@]}" app 2>> "$work/log.window" & window=$!; opened=$SECONDS; ui "$window" wait || fail "no window appeared"; }
 
 [ -z "$(holder glowbar.lock)" ] || fail "a service is running before the window opened"
 open_window
@@ -209,6 +232,12 @@ saved 'speed = 5' || fail "moving the Speed slider did not save it"
 grep -qx 'effect = meteor' "$settings" || fail "a later change undid the effect"
 echo "ok    clicking Meteor and Blue and moving Speed to 5 saved each"
 
+# The window saves at most ten times a second, so the second of two changes that close
+# together waits its turn. Nothing else happens in the window to remind it.
+ui "$window" set-straight-after Speed 2 4 "$settings" 'speed = 2' || fail "Speed could not be set twice in a row"
+saved 'speed = 4' || fail "a change made straight after another was not saved"
+echo "ok    a change made straight after another is saved too, with nothing else happening in the window"
+
 if [ "$status" = "Monitor connected" ]; then
   problem=""
   for _ in $(seq 100); do problem="$(tail -n +2 "$XDG_RUNTIME_DIR/glowbar.lock")"; [ -n "$problem" ] && break; sleep 0.1; done
@@ -226,7 +255,9 @@ ui "$window" pressed Pulse && ui "$window" pressed Red || fail "the window did n
 ui "$window" disabled slider Brightness || fail "Brightness is not switched off for Pulse"
 echo "ok    the window follows the settings file when something else saves it"
 
-# Clock ticks of processor time the window has used, 100 to a second.
+# A few seconds after it opens the window looks once more for the service it started, which
+# is not doing nothing. Then: clock ticks of processor time it has used, 100 to a second.
+while [ $((SECONDS - opened)) -lt 5 ]; do sleep 0.2; done
 ticks() { awk '{print $14 + $15}' "/proc/$1/stat"; }
 before="$(ticks "$window")"
 sleep 1
@@ -296,6 +327,18 @@ if [ "$server" = wayland ]; then
   gone "$window" && gone "$service" || fail "Ctrl+Q left something running"
   echo "ok    Ctrl+W closed the window above, and Ctrl+Q quits like the button"
 fi
+
+# A service that never shows up, a folder being where its lock goes. The window gives it a
+# few seconds and then has to say so by itself, nothing happening in it to make it look.
+missing="Glowbar isn't running in the background, so changes are saved but not sent. Open this window again to start it."
+rm -f "$XDG_RUNTIME_DIR/glowbar.lock"
+mkdir "$XDG_RUNTIME_DIR/glowbar.lock"
+open_window
+ui "$window" has-not label "$missing" || fail "the window says no service is running before one has had time to start"
+ui "$window" has label "$missing" || fail "the window does not say that the service it started never showed up"
+python3 -I "$work/close.py" "$server" w
+gone "$window" || fail "the window did not close"
+echo "ok    the window says so when the service it started never shows up"
 INSIDE
 
 # What the session's services have to say about being in a sandbox goes in a file. The

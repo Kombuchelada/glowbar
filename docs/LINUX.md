@@ -304,7 +304,7 @@ cargo clippy --all-targets --no-default-features --features home-assistant -- -D
 cargo clippy --all-targets --no-default-features --features window -- -D warnings
 ../scripts/linux-tray-check.sh                                    # the tray, in a sandbox
 ../scripts/linux-home-assistant-check.sh                          # Home Assistant, in a sandbox
-../scripts/linux-window-check.sh                                  # the window on X11, in a sandbox
+../scripts/linux-window-check.sh                                  # the window on X11, in a sandbox; builds the optimized binary
 ../scripts/linux-window-check.sh --wayland                        # and on Wayland
 ../scripts/linux-packages.sh                                      # the packages, built in Docker
 ../scripts/linux-packages-check.sh                                # each one installed in a clean container
@@ -324,9 +324,11 @@ The window's tests click and type in its panel through the accessibility tree wi
 display, and check the drawing pixel by pixel. `scripts/linux-window-check.sh` then runs the
 real `glowbar app` in the sandbox on a virtual display, as an X11 window or (`--wayland`) a
 Wayland one under Cinnamon's compositor, and uses it the way a screen reader would: what it
-shows, that a click saves the setting, that it follows the settings file, that opening it
-starts the service and closing it leaves the service running, and that Quit Glowbar and the
-tray's Quit leave nothing running. `--screenshot <file.png>` keeps a picture of it.
+shows, that a click saves the setting and so does a second change straight after it, that
+it follows the settings file, that opening it starts the service and closing it leaves the
+service running, that it says so when the service never shows up, and that Quit Glowbar and
+the tray's Quit leave nothing running. It builds and runs the optimized binary, because the
+unoptimized one draws too slowly for two changes to come as close together as they really do. `--screenshot <file.png>` keeps a picture of it.
 
 `scripts/linux-packages.sh` builds the .deb, the .rpm, the Arch package and the AppImage in
 Docker (`linux/packaging/`), against the oldest C library the packages support, and
