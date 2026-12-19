@@ -118,6 +118,22 @@ else
   echo "  Skipped."
 fi
 
+cat <<'EOF'
+
+== Linux package repositories token -> PACKAGES_REPO_TOKEN
+Create a fine-grained personal access token at
+https://github.com/settings/personal-access-tokens/new with:
+  Repository access: Only select repositories > Kombuchelada/packages
+  Permissions: Actions (read and write)
+Pick an expiration you'll remember to renew; rerun this script to replace it.
+EOF
+token="$(ask_secret "Token (Return to skip)")"
+if [[ -n "$token" ]]; then
+  print -rn -- "$token" | set_secret PACKAGES_REPO_TOKEN
+else
+  echo "  Skipped."
+fi
+
 echo
 echo "Secrets now set on $repo:"
 gh secret list --repo "$repo"

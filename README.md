@@ -33,7 +33,7 @@ alternative for Mac that handles the lighting: it talks to the monitor's lightin
 directly over USB. More at [kombuchelada.github.io/glowbar](https://kombuchelada.github.io/glowbar/).
 
 There's a [Linux version](#linux-preview) too, in preview: a window, a tray icon and the same
-command-line tool, built from source.
+command-line tool, as packages for apt, dnf and pacman, and an AppImage.
 
 ## Features
 
@@ -50,7 +50,7 @@ command-line tool, built from source.
 - Native Swift and SwiftUI, universal (Apple silicon and Intel), about 1 MB, no drivers or
   kernel extensions, no network access unless you turn on Home Assistant
 - **Linux too, in preview**: a window, a tray icon, the same `glowbar` commands and Home
-  Assistant, [built from source](#linux-preview)
+  Assistant, [installed with apt, dnf or pacman, or as an AppImage](#linux-preview)
 
 ## Supported monitors
 
@@ -119,8 +119,8 @@ cd glowbar
   </picture>
 </p>
 
-Glowbar also runs on Linux. It's a preview that you build from source: a separate program in
-`linux/`, written in Rust, that sends the monitor the same lighting commands as the Mac app.
+Glowbar also runs on Linux. It's a preview: a separate program in `linux/`, written in Rust,
+that sends the monitor the same lighting commands as the Mac app.
 
 - **A window** with the Mac panel's controls. Closing it leaves Glowbar running in the tray;
   its Quit Glowbar button stops it altogether.
@@ -134,16 +134,22 @@ It doesn't use a desktop's toolkit or a graphics driver, so it isn't tied to one
 (GNOME, KDE Plasma, Cinnamon, COSMIC) or to X11 or Wayland. So far it has been tested on
 Linux Mint with Cinnamon.
 
+Install it from the [package repository](https://kombuchelada.github.io/packages/), and it
+updates with the rest of your system. On Debian, Ubuntu and Linux Mint:
+
 ```sh
-git clone https://github.com/Kombuchelada/glowbar.git
-cd glowbar
-cargo install --path linux   # needs Rust 1.95 or later; puts glowbar in ~/.cargo/bin
-glowbar app
+sudo install -d -m 0755 /etc/apt/keyrings
+sudo curl -fsSL -o /etc/apt/keyrings/kombuchelada.asc https://kombuchelada.github.io/packages/key.asc
+echo "deb [signed-by=/etc/apt/keyrings/kombuchelada.asc] https://kombuchelada.github.io/packages/apt stable main" | sudo tee /etc/apt/sources.list.d/kombuchelada.list
+sudo apt update
+sudo apt install glowbar
 ```
 
-Linux gives a new USB HID device to root only, so there's one more step: a udev rule that lets
-your user open the lighting controller. [docs/LINUX.md](docs/LINUX.md) has it, along with the
-applications-menu entry, starting at login and Home Assistant.
+Then open Glowbar from the applications menu. [docs/LINUX.md](docs/LINUX.md#install) has the
+same for Fedora and the RHEL family (dnf) and for Arch (pacman), the AppImage and the single
+packages attached to each [release](https://github.com/Kombuchelada/glowbar/releases), for
+x86-64 and 64-bit ARM, and building from source. It also covers starting at login and Home
+Assistant.
 
 ## Usage
 
@@ -209,9 +215,9 @@ Why Glowbar sends your settings again on every reconnect, even when nothing chan
 No. GCC, RGB Fusion and OSD Sidekick are Windows-only. Glowbar covers monitor lighting on Mac.
 
 **Does Glowbar work on Linux?**
-Yes, as a [preview](#linux-preview) that you build from source with a Rust toolchain. It has a
-window, a tray icon, the `glowbar` command-line tool, a background service and Home Assistant
-support, and runs under X11 and Wayland.
+Yes, as a [preview](#linux-preview), with packages for apt, dnf and pacman and an AppImage. It
+has a window, a tray icon, the `glowbar` command-line tool, a background service and Home
+Assistant support, and runs under X11 and Wayland.
 
 **Can it change brightness, input, or other OSD settings?**
 No, only the LED lighting. Picture settings go through a different interface (DDC/CI).

@@ -33,7 +33,9 @@ print -r -- "
 
 Download **Glowbar-$version.pkg** below, an installer that puts Glowbar in Applications, links the \`glowbar\` CLI into \`/usr/local/bin\` and starts the app. Or download the zip, unzip it and move Glowbar.app to Applications.
 
-With Homebrew, \`brew upgrade --cask glowbar\` installs $version once the cask has been updated to it, which can be a little while after this release."
+With Homebrew, \`brew upgrade --cask glowbar\` installs $version once the cask has been updated to it, which can be a little while after this release.
+
+On Linux, add the [package repository](https://kombuchelada.github.io/packages/) for apt, dnf or pacman once and install \`glowbar\`: it then updates with the rest of your system. Or download the .deb, the .rpm, the Arch package or the AppImage below, for x86-64 (\`amd64\`, \`x86_64\`) or 64-bit ARM (\`arm64\`, \`aarch64\`). They're attached a few minutes after the release appears. [docs/LINUX.md](https://github.com/Kombuchelada/glowbar/blob/main/docs/LINUX.md) has the details."
 
 if (( $# )); then
   print -r -- "

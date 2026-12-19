@@ -1193,7 +1193,7 @@ dependencies = [
 
 [[package]]
 name = "glowbar"
-version = "0.1.0"
+version = "1.1.6"
 dependencies = [
  "egui",
  "egui-winit",

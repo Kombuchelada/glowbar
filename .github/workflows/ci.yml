@@ -17,6 +17,7 @@ env:
   XCODE_27_DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
   # The Rust toolchain for the linux job. rustfmt's output and clippy's lints change between
   # releases, so when you move to a newer one locally, change this in the same PR.
+  # scripts/linux-packages.sh reads it from here, so the packages are built with it too.
   RUST_TOOLCHAIN: 1.100.0
 
 jobs:
@@ -87,6 +88,16 @@ jobs:
           cargo clippy --all-targets --locked --no-default-features --features window -- -D warnings
       - name: Test
         run: cargo test --locked
+
+  linux-packages:
+    name: Linux packages (build, then install in clean containers)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the .deb, the .rpm, the Arch package and the AppImage
+        run: scripts/linux-packages.sh
+      - name: Install each one in a clean container
+        run: scripts/linux-packages-check.sh
 
   package:
     name: Package (universal, ad-hoc signed, ${{ matrix.toolchain }})
