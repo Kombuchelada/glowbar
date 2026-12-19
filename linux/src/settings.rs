@@ -9,6 +9,9 @@
 //! speed = 3
 //! brightness = 10
 //! ```
+//!
+//! While the effect is `off`, a `last_lit_effect` line keeps the effect that was showing
+//! before, for whatever turns the light back on without naming one (Home Assistant does).
 
 use std::env;
 use std::fs;
@@ -36,6 +39,25 @@ pub fn format(settings: &LightingSettings) -> String {
         settings.speed,
         settings.brightness
     )
+}
+
+const LAST_LIT_KEY: &str = "last_lit_effect";
+
+/// The effect a settings file says was last showing: its effect, or while that's off, its
+/// `last_lit_effect` line. `None` when the text says neither.
+fn last_lit_in(text: &str) -> Option<Effect> {
+    let lit = |effect: Effect| (effect != Effect::Off).then_some(effect);
+    let remembered = text.lines().filter_map(|line| line.split_once('=')).rfind(|(key, _)| key.trim() == LAST_LIT_KEY);
+    parse(text)
+        .ok()
+        .and_then(|settings| lit(settings.effect))
+        .or_else(|| remembered.and_then(|(_, id)| Effect::from_id(id.trim())).and_then(lit))
+}
+
+/// The effect to come back to when something turns the light on without naming an effect:
+/// the one that was showing before the light was turned off. Static when nothing says.
+pub fn last_lit_effect(path: &Path) -> Effect {
+    fs::read_to_string(path).ok().and_then(|text| last_lit_in(&text)).unwrap_or(Effect::StaticColor)
 }
 
 /// Reads the text of a settings file. A key that's left out keeps its default, and a key this
@@ -82,12 +104,18 @@ pub fn load(path: &Path) -> io::Result<Option<LightingSettings>> {
 }
 
 /// Saves the settings, making the directory if needed. A reader sees the old file or the new
-/// one, never half of either.
+/// one, never half of either. Turning the light off keeps what [`last_lit_effect`] answers.
 pub fn save(path: &Path, settings: &LightingSettings) -> io::Result<()> {
     if let Some(directory) = path.parent() {
         fs::create_dir_all(directory)?;
     }
+    let mut text = format(settings);
+    if settings.effect == Effect::Off {
+        if let Some(effect) = fs::read_to_string(path).ok().and_then(|old| last_lit_in(&old)) {
+            text.push_str(&format!("{LAST_LIT_KEY} = {}\n", effect.id()));
+        }
+    }
     let partial = path.with_extension("conf.partial");
-    fs::write(&partial, format(settings))?;
+    fs::write(&partial, text)?;
     fs::rename(&partial, path)
 }

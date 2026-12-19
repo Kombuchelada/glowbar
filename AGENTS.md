@@ -27,8 +27,11 @@ cd linux
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo clippy --all-targets --no-default-features -- -D warnings
+cargo clippy --all-targets --no-default-features --features tray -- -D warnings
+cargo clippy --all-targets --no-default-features --features home-assistant -- -D warnings
 cargo test
-../scripts/linux-tray-check.sh   # after a change to the tray; needs bwrap, not run by CI
+../scripts/linux-tray-check.sh             # after a change to the tray; needs bwrap, not run by CI
+../scripts/linux-home-assistant-check.sh   # after a change to Home Assistant; needs bwrap and docker, not run by CI
 ```
 
 ## Two encoders, one set of reports
@@ -45,9 +48,11 @@ controller can change the light bar.
 
 - Only the maintainer runs Glowbar.app or the `glowbar` CLI against the monitor. The app sends
   the saved settings the moment it finds the controller, and every CLI command except
-  `glowbar effects` opens the controller. On Linux, `glowbar list` only reads `/sys`, and
-  `info`, `set`, `restore`, `daemon` and `tray` open the controller. To run the tray, use
-  `scripts/linux-tray-check.sh`, which gives it an empty `/dev`.
+  `glowbar effects` opens the controller. On Linux, `glowbar list` only reads `/sys`,
+  `glowbar home-assistant` only talks to the MQTT broker, and `info`, `set`, `restore`,
+  `daemon` and `tray` open the controller. To run the tray or the daemon, use
+  `scripts/linux-tray-check.sh` or `scripts/linux-home-assistant-check.sh`, which give them
+  an empty `/dev`.
 - Tests and harnesses stay off USB: check report bytes through `ReportBuilder`, and give
   anything that needs a controller a fake one. Nothing a test starts creates a
   `LightingControllerBrowser`, opens an `IOHIDDevice`, or opens a `/dev/hidraw*` node.

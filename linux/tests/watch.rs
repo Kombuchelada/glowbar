@@ -93,3 +93,34 @@ fn reports_the_settings_file_being_saved_or_edited_once_each_time() {
     fs::write(file.with_file_name("notes.txt"), "hello").expect("write");
     assert_eq!(events_now(&mut watcher), []);
 }
+
+#[test]
+fn reports_the_home_assistant_file_apart_from_the_settings_beside_it() {
+    let directory = scratch("home-assistant-config");
+    let settings_file = directory.join("settings.conf");
+    let broker_file = directory.join("home-assistant.conf");
+    let mut watcher = Watcher::new(&scratch("home-assistant-devices")).expect("watch");
+    watcher.watch_settings(&settings_file).expect("watch settings");
+    // The file doesn't exist yet: Home Assistant isn't set up.
+    watcher.watch_home_assistant(&broker_file).expect("watch the broker file");
+
+    fs::write(&broker_file, "host = broker\n").expect("write");
+    assert_eq!(events_now(&mut watcher), [Event::HomeAssistantChanged]);
+
+    settings::save(&settings_file, &LightingSettings::new(Effect::Meteor)).expect("save");
+    assert_eq!(events_now(&mut watcher), [Event::SettingsChanged]);
+
+    // Replaced by a rename, as an editor's save or a script's `mv` does.
+    let draft = directory.join("draft");
+    fs::write(&draft, "host = other\n").expect("write");
+    assert_eq!(events_now(&mut watcher), []);
+    fs::rename(&draft, &broker_file).expect("rename");
+    assert_eq!(events_now(&mut watcher), [Event::HomeAssistantChanged]);
+
+    // Removing the file turns Home Assistant off, so that's a change. Removing the settings
+    // leaves nothing to send.
+    fs::remove_file(&broker_file).expect("remove");
+    assert_eq!(events_now(&mut watcher), [Event::HomeAssistantChanged]);
+    fs::remove_file(&settings_file).expect("remove");
+    assert_eq!(events_now(&mut watcher), []);
+}

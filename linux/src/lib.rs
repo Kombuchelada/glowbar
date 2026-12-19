@@ -8,11 +8,15 @@
 //!   when device nodes come and go and when the settings change. [`lock`] keeps it to one
 //!   process. Together they are the background service.
 //! - [`menu`] and [`icon`] are the tray icon's menu and picture, apart from any tray library.
+//! - [`home_assistant`] is the light bar as a Home Assistant device: the MQTT messages to
+//!   publish and what the ones received ask for. Behind the `home-assistant` feature.
 //! - [`cli`] parses the command line.
 
 pub mod cli;
 pub mod controller;
 pub mod hidraw;
+#[cfg(feature = "home-assistant")]
+pub mod home_assistant;
 pub mod icon;
 pub mod lock;
 pub mod menu;

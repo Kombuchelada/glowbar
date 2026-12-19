@@ -5,6 +5,9 @@ Glowbar publishes the light bar to Home Assistant with
 MQTT broker that Home Assistant also uses, such as the Mosquitto broker add-on. Glowbar has its
 own small MQTT 3.1.1 client, so there's nothing else to install on the Mac.
 
+Glowbar for Linux publishes the same device with the same topics. It's set up with a file
+instead of a panel: see [LINUX.md](LINUX.md#home-assistant).
+
 ## Setup
 
 Click the **house** button in Glowbar's panel to open the settings:

@@ -1,5 +1,5 @@
 //! Watches a device directory for hidraw nodes coming, going and changing hands, and the
-//! settings file for changes.
+//! settings file and the Home Assistant connection's file for changes.
 
 use std::ffi::{CString, OsString};
 use std::io;
@@ -16,15 +16,18 @@ pub enum Event {
     Node(NodeEvent),
     /// The settings file was written or replaced.
     SettingsChanged,
+    /// The file that says how to reach Home Assistant was written, replaced or removed.
+    HomeAssistantChanged,
 }
 
 /// An inotify watch on a device directory, `/dev` in normal use, and optionally on the
-/// settings file.
+/// settings file and the Home Assistant connection's file.
 pub struct Watcher {
     inotify: OwnedFd,
     devices: PathBuf,
-    /// The watch on the settings file's directory, and the file's name in it.
-    settings: Option<(i32, OsString)>,
+    /// For each file watched: the watch on its directory, its name there, and what a change
+    /// to it is reported as.
+    files: Vec<(i32, OsString, Event)>,
 }
 
 impl Watcher {
@@ -40,19 +43,31 @@ impl Watcher {
             }
             OwnedFd::from_raw_fd(fd)
         };
-        let watcher = Watcher { inotify, devices: devices.to_owned(), settings: None };
+        let watcher = Watcher { inotify, devices: devices.to_owned(), files: Vec::new() };
         watcher.add(devices, libc::IN_CREATE | libc::IN_DELETE | libc::IN_ATTRIB)?;
         Ok(watcher)
     }
 
     /// Also reports when `file` is written or replaced. Its directory has to exist.
     pub fn watch_settings(&mut self, file: &Path) -> io::Result<()> {
+        self.watch_file(file, Event::SettingsChanged)
+    }
+
+    /// Also reports when `file` is written, replaced or removed. Its directory has to exist;
+    /// the file doesn't.
+    pub fn watch_home_assistant(&mut self, file: &Path) -> io::Result<()> {
+        self.watch_file(file, Event::HomeAssistantChanged)
+    }
+
+    fn watch_file(&mut self, file: &Path, event: Event) -> io::Result<()> {
         let (Some(directory), Some(name)) = (file.parent(), file.file_name()) else {
-            return Err(io::Error::new(io::ErrorKind::InvalidInput, "the settings file needs a directory and a name"));
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "a file to watch needs a directory and a name"));
         };
-        // A save is a rename onto the file; an editor may write it in place instead.
-        let watch = self.add(directory, libc::IN_CLOSE_WRITE | libc::IN_MOVED_TO)?;
-        self.settings = Some((watch, name.to_owned()));
+        // A save is a rename onto the file; an editor may write it in place instead. Files
+        // in one directory share one watch, so they share this mask too.
+        let changes = libc::IN_CLOSE_WRITE | libc::IN_MOVED_TO | libc::IN_MOVED_FROM | libc::IN_DELETE;
+        let watch = self.add(directory, changes)?;
+        self.files.push((watch, name.to_owned(), event));
         Ok(())
     }
 
@@ -104,15 +119,17 @@ impl Watcher {
             bytes = &bytes[HEADER + name_length..];
             let name = name.split(|&byte| byte == 0).next().unwrap_or_default();
 
-            match &self.settings {
-                Some((settings_watch, settings_name)) if watch == *settings_watch => {
-                    // One save can show up as more than one event; one report is enough.
-                    if name == settings_name.as_bytes() && events.last() != Some(&Event::SettingsChanged) {
-                        events.push(Event::SettingsChanged);
+            if self.files.iter().any(|(file_watch, _, _)| watch == *file_watch) {
+                let changed = self.files.iter().find(|(file_watch, file, _)| watch == *file_watch && name == file.as_bytes());
+                if let Some((_, _, event)) = changed {
+                    // The settings file going away isn't a change to send; and one save can
+                    // show up as more than one event, where one report is enough.
+                    let removed = mask & (libc::IN_DELETE | libc::IN_MOVED_FROM) != 0;
+                    if !(removed && *event == Event::SettingsChanged) && events.last() != Some(event) {
+                        events.push(event.clone());
                     }
-                    continue;
                 }
-                _ => {}
+                continue;
             }
             let Ok(name) = std::str::from_utf8(name) else { continue };
             if !name.starts_with("hidraw") {
