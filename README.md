@@ -9,14 +9,14 @@
   <a href="https://github.com/Kombuchelada/glowbar/releases/latest"><img src="https://img.shields.io/github/v/release/Kombuchelada/glowbar" alt="Latest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/Kombuchelada/glowbar" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/macOS-14%2B-blue" alt="macOS 14 or later">
-  <a href="docs/LINUX.md"><img src="https://img.shields.io/badge/Linux-preview-blue" alt="Linux: preview"></a>
+  <a href="docs/LINUX.md"><img src="https://img.shields.io/badge/Linux-X11%20and%20Wayland-blue" alt="Linux: X11 and Wayland"></a>
   <a href="https://github.com/jaywcjlove/awesome-mac#menu-bar-tools"><img src="https://awesome.re/mentioned-badge.svg" alt="Mentioned in Awesome Mac"></a>
 </p>
 
 <p align="center">
   <b>Control the RGB lighting on GIGABYTE AORUS monitors from macOS.</b><br>
   A native menu bar app for the monitor's LED light bar: a Mac alternative to the lighting page of GIGABYTE Control Center, which only runs on Windows.<br>
-  Also on Linux, as a <a href="#linux-preview">preview</a>.
+  Also <a href="#linux">on Linux</a>.
 </p>
 
 <p align="center">
@@ -32,8 +32,8 @@ FO32U2P or a similar AORUS FO-series OLED monitor. Glowbar is an RGB Fusion and 
 alternative for Mac that handles the lighting: it talks to the monitor's lighting controller
 directly over USB. More at [kombuchelada.github.io/glowbar](https://kombuchelada.github.io/glowbar/).
 
-There's a [Linux version](#linux-preview) too, in preview: a window, a tray icon and the same
-command-line tool, as packages for apt, dnf and pacman, and an AppImage.
+There's a [Linux version](#linux) too: a window, a tray icon and the same command-line tool,
+as packages for apt, dnf and pacman, and an AppImage.
 
 ## Features
 
@@ -49,8 +49,8 @@ command-line tool, as packages for apt, dnf and pacman, and an AppImage.
   unavailable on its own when you unplug your laptop or close the lid
 - Native Swift and SwiftUI, universal (Apple silicon and Intel), about 1 MB, no drivers or
   kernel extensions, no network access unless you turn on Home Assistant
-- **Linux too, in preview**: a window, a tray icon, the same `glowbar` commands and Home
-  Assistant, [installed with apt, dnf or pacman, or as an AppImage](#linux-preview)
+- **Linux too**: a window, a tray icon, the same `glowbar` commands and Home Assistant,
+  [installed with apt, dnf or pacman, or as an AppImage](#linux)
 
 ## Supported monitors
 
@@ -67,7 +67,7 @@ If you have another AORUS monitor, run `glowbar info` (it only reads from the mo
 
 ## Requirements
 
-- macOS 14 Sonoma or later. (For Linux, see [Linux (preview)](#linux-preview).)
+- macOS 14 Sonoma or later. (The [Linux version](#linux) has [its own requirements](docs/LINUX.md#requirements).)
 - **The monitor's USB upstream cable (USB-C or USB-B) connected to the Mac.** The lighting
   controller is a USB device inside the monitor, so a video cable alone isn't enough. If you
   use the monitor's built-in KVM, the active USB upstream port has to be the one going to the Mac.
@@ -110,7 +110,7 @@ cd glowbar
 ./scripts/build-app.sh --install   # builds build/Glowbar.app and copies it to ~/Applications
 ```
 
-### Linux (preview)
+### Linux
 
 <p align="center">
   <picture>
@@ -119,8 +119,8 @@ cd glowbar
   </picture>
 </p>
 
-Glowbar also runs on Linux. It's a preview: a separate program in `linux/`, written in Rust,
-that sends the monitor the same lighting commands as the Mac app.
+Glowbar also runs on Linux, as a separate program in `linux/`, written in Rust, that sends
+the monitor the same lighting commands as the Mac app.
 
 - **A window** with the Mac panel's controls, laid out the way that panel is. Closing it leaves Glowbar running in the tray;
   its Quit Glowbar button stops it altogether.
@@ -215,9 +215,9 @@ Why Glowbar sends your settings again on every reconnect, even when nothing chan
 No. GCC, RGB Fusion and OSD Sidekick are Windows-only. Glowbar covers monitor lighting on Mac.
 
 **Does Glowbar work on Linux?**
-Yes, as a [preview](#linux-preview), with packages for apt, dnf and pacman and an AppImage. It
-has a window, a tray icon, the `glowbar` command-line tool, a background service and Home
-Assistant support, and runs under X11 and Wayland.
+Yes, with [packages for apt, dnf and pacman and an AppImage](#linux). It has a window, a tray
+icon, the `glowbar` command-line tool, a background service and Home Assistant support, and
+runs under X11 and Wayland.
 
 **Can it change brightness, input, or other OSD settings?**
 No, only the LED lighting. Picture settings go through a different interface (DDC/CI).

@@ -4,9 +4,9 @@
 controller with the same reports as the Mac app ([PROTOCOL.md](PROTOCOL.md)), over the
 kernel's hidraw interface, so it works the same under X11 and Wayland and on any desktop.
 
-It's a preview: a window, the command-line tool, a tray icon, a background service that
-sends your settings again when the monitor reconnects, and the light bar as a light in Home
-Assistant. There are packages for apt, dnf and pacman, and an AppImage.
+It has a window, the command-line tool, a tray icon, a background service that sends your
+settings again when the monitor reconnects, and the light bar as a light in Home Assistant.
+There are packages for apt, dnf and pacman, and an AppImage.
 [ADR 0007](adr/0007-linux-tool-in-rust.md) and
 [ADR 0008](adr/0008-linux-window-drawn-on-the-cpu.md) have the design.
 
