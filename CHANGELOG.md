@@ -9,6 +9,10 @@ version before tagging it (see [docs/RELEASING.md](docs/RELEASING.md)).
 
 ## [Unreleased]
 
+### Changed
+
+- Glowbar for Linux is no longer called a preview.
+
 ## [1.3.0] - 2026-12-19
 
 ### Changed
