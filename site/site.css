@@ -47,10 +47,25 @@
    keeps the dark panel's edge visible on a dark plate. */
 .k-visual-row.shots img { display: block; width: 100%; border-radius: 3.75% / 2.26%; box-shadow: 0 0 0 1px var(--rule); }
 
-/* The Linux window's corners are square in the pictures; round them a little. Its pictures
-   are wider than the Mac panel's, so the pair gets more room. */
-.k-visual-row.shots.linux img { border-radius: 6px; }
-.k-visual-row.shots.linux > figure { max-width: 23.5rem; }
+/* The Linux window's corners are square in its picture; round them a little. Its picture is
+   a little squarer than the Mac panel's, so it gets the width that makes the two as tall as
+   each other. */
+.k-visual-row.shots > .linux img { border-radius: 6px; }
+.k-visual-row.shots > figure.linux { max-width: 22.35rem; }
+
+/* Headings one level down: an install method inside a cell, and a distribution's commands
+   under "Install on Linux". */
+.k-cells h4 { font-size: 1.02rem; font-stretch: 112%; font-weight: 750; margin: 0 0 .25rem; }
+.k-cells h4 + p { margin-top: 0; }
+.k-sec > h4 { font-size: 1.02rem; font-stretch: 105%; font-weight: 720; margin: 1.25rem 0 .5rem; }
+.k-sec > pre + p { margin-top: 1.25rem; }
+
+/* The macOS and Linux table has a heading down its side as well as along its top. The kit
+   rules a table's cells for a heading row only, so finish the lines here. */
+.k-sec .k-scroll th[scope="row"] { white-space: nowrap; }
+.k-sec .k-scroll > table { min-width: 36rem; }   /* on a phone it scrolls sideways instead of squeezing */
+.k-sec .k-scroll thead td { border-bottom: 1px solid var(--rule); }
+.k-sec .k-scroll tbody tr:last-child th { border-bottom: 0; }
 
 /* They stay side by side on phones, as a pair. */
 @media (max-width: 760px) {
