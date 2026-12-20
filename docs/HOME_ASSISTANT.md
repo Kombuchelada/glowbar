@@ -1,14 +1,17 @@
 # Home Assistant
 
 Glowbar publishes the light bar to Home Assistant with
-[MQTT discovery](https://www.home-assistant.io/integrations/mqtt/#mqtt-discovery). It needs an
-MQTT broker that Home Assistant also uses, such as the Mosquitto broker add-on. Glowbar has its
-own small MQTT 3.1.1 client, so there's nothing else to install on the Mac.
+[MQTT discovery](https://www.home-assistant.io/integrations/mqtt/#mqtt-discovery), on macOS
+and on Linux. It needs an MQTT broker that Home Assistant also uses, such as the Mosquitto
+broker add-on. Glowbar has an MQTT client built in on both systems, so there's nothing else
+to install on the computer.
 
-Glowbar for Linux publishes the same device with the same topics. It's set up with a file
-instead of a panel: see [LINUX.md](LINUX.md#home-assistant).
+The Mac app and the Linux version publish the same device with the same topics, so everything
+below the setup applies to both.
 
 ## Setup
+
+### On macOS
 
 Click the **house** button in Glowbar's panel to open the settings:
 
@@ -19,9 +22,34 @@ Click the **house** button in Glowbar's panel to open the settings:
 | Username, Password | The broker login. The password is stored in your login keychain |
 | Discovery prefix | `homeassistant` unless you changed it in Home Assistant's MQTT settings |
 
+### On Linux
+
+The broker goes in `~/.config/glowbar/home-assistant.conf`, which the background service
+(the tray icon or `glowbar daemon`) reads, and reads again whenever it changes:
+
+```sh
+install -m 600 /dev/null ~/.config/glowbar/home-assistant.conf    # only you can read it
+```
+
+```text
+host = homeassistant.local
+username = glowbar
+password = the broker login's password
+```
+
+| Setting | Notes |
+| --- | --- |
+| `host`, `port` | The broker. `host` is all the file needs; `port` is `1883`, or `8883` with TLS |
+| `tls = yes` | For brokers with a certificate your system trusts |
+| `username`, `password` | The broker login. Keep the file readable by you alone: Glowbar's log says so when a file with a password isn't |
+| `discovery_prefix` | `homeassistant` unless you changed it in Home Assistant's MQTT settings |
+
+`glowbar home-assistant` tries the connection once, without touching the monitor, and says
+what went wrong if it fails. [LINUX.md](LINUX.md#home-assistant) has more on the Linux side.
+
 ## Entities
 
-Each Mac gets its own device, **Glowbar on <Mac name>**:
+Each computer gets its own device, **Glowbar on <computer name>**:
 
 - **Light** (JSON schema): on/off, RGB color, brightness (10 levels) and every effect except
   Off. Turning the light off selects Glowbar's Off effect. Turning it on again restores the last
@@ -29,25 +57,38 @@ Each Mac gets its own device, **Glowbar on <Mac name>**:
   so on) switches to Static, so the color shows up.
 - **Speed** (number, 1–6).
 
-The panel and Home Assistant stay in sync both ways.
+Glowbar and Home Assistant stay in sync both ways: a change made in the Mac panel, in the
+Linux window or tray menu, or with `glowbar set` on Linux shows up in Home Assistant, and a
+change made in Home Assistant shows up in Glowbar.
 
-## When the Mac or monitor goes away
+## When the computer or monitor goes away
 
 The light is available only while both of these are `online` (`availability_mode: all`):
 
 | Topic | Goes `offline` when |
 | --- | --- |
-| `glowbar/<id>/status` | Glowbar quits, the Mac sleeps or leaves the network (MQTT last will), or the connection is turned off |
+| `glowbar/<id>/status` | Glowbar quits, the computer sleeps or leaves the network (MQTT last will), or the connection is turned off |
 | `glowbar/<id>/monitor` | The monitor's USB upstream cable is unplugged |
 
-While unavailable, Home Assistant shows the light as *unavailable* rather than off. If the broker
-can't be reached, Glowbar retries in the background (immediately when the network changes, then
-backing off to once a minute). It doesn't show alerts, and the panel keeps working as usual.
-Lighting changes made while the monitor is unplugged are saved and sent when it's plugged in again.
+While unavailable, Home Assistant shows the light as *unavailable* rather than off. Lighting
+changes made while the monitor is unplugged are saved and sent when it's plugged in again.
+
+If the broker can't be reached, Glowbar retries in the background, backing off to once a
+minute, without showing alerts. The two systems differ in two details:
+
+| | macOS | Linux |
+| --- | --- | --- |
+| Going to sleep | Says `offline` before the Mac sleeps | Doesn't; the broker marks it `offline` once it has heard nothing for 45 seconds |
+| Retrying the broker | At once when the network changes, then less often | After 2 seconds, then less often |
+
+On Linux the service's log (`journalctl --user -u glowbar`) has a line for each time it
+connects or can't.
 
 ## Topics
 
-`<id>` is a random identifier created once per Mac.
+`<id>` is a random identifier created once per computer. On Linux it's kept in
+`~/.config/glowbar/home-assistant-id`: keep that file when you reinstall, or Home Assistant
+sees a new device.
 
 | Topic | Direction | Payload |
 | --- | --- | --- |
@@ -59,5 +100,6 @@ Lighting changes made while the monitor is unplugged are saved and sent when it'
 | `glowbar/<id>/status`, `glowbar/<id>/monitor` | Glowbar → HA | `online` / `offline` (retained) |
 | `homeassistant/status` | HA → Glowbar | On `online`, Glowbar publishes discovery and state again |
 
-To remove the device from Home Assistant, turn off the connection in Glowbar, then delete the
-device on the MQTT integration page.
+To remove the device from Home Assistant, turn off the connection in Glowbar (on the Mac, in
+the panel; on Linux, delete `home-assistant.conf`), then delete the device on the MQTT
+integration page.
