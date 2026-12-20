@@ -21,8 +21,14 @@ trap 'rm -rf "$profile"' EXIT
 
 "$chrome" --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=1 \
   --user-data-dir="$profile" --no-first-run --allow-file-access-from-files \
-  --window-size=1280,640 --screenshot="$out" "file://$root/assets/social-preview.html" \
+  --window-size=1280,840 --screenshot="$out" "file://$root/assets/social-preview.html" \
   2>/dev/null
+# Chrome's page area is shorter than the window it's asked for, by an amount that changes
+# between versions, so a 640-high window cuts the bottom of the picture off. The window is
+# taller than the picture instead, and the picture is its top 640 rows. sips crops from the
+# middle when the offset is 0, so a one-pixel border goes on first and the crop starts at 1.
+sips --padToHeightWidth 842 1282 "$out" >/dev/null
+sips --cropToHeightWidth 640 1280 --cropOffset 1 1 "$out" >/dev/null
 
 if command -v pngquant >/dev/null; then
   pngquant --force --skip-if-larger --quality 80-100 --output "$out" -- "$out" || true

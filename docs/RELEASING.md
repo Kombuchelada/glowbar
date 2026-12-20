@@ -34,7 +34,8 @@ Pushing a `v<version>` tag runs the [Release workflow](../.github/workflows/rele
    `CFBundleVersion` by one. Set the same version in `linux/Cargo.toml`, and in `linux/` run
    `cargo update --workspace --offline` so `Cargo.lock` has it too. The Linux window shows
    the version, so on Linux run `scripts/linux-window-pictures.sh` to draw its pictures in
-   `docs/images` again.
+   `docs/images` again, and then on the Mac run `scripts/render-social-preview.sh`, whose
+   picture has the dark one in it.
 2. In `CHANGELOG.md`, rename `## [Unreleased]` to `## [<version>] - <date>` (date in
    `YYYY-MM-DD`), start a new empty `## [Unreleased]` above it, and update the compare links at
    the bottom. Write each entry on one line: GitHub shows every newline in release notes as a

@@ -23,16 +23,16 @@
 
       .text {
         position: absolute;
-        left: 88px;
-        top: 96px;
-        width: 700px;
+        left: 72px;
+        top: 80px;
+        width: 548px;
       }
 
       .name {
         display: flex;
         align-items: center;
-        gap: 28px;
-        font-size: 104px;
+        gap: 24px;
+        font-size: 88px;
         font-weight: 800;
         letter-spacing: -2px;
         line-height: 1;
@@ -41,33 +41,50 @@
       /* icon.svg has transparent padding around the rounded square; the negative margin
          cancels it so the square lines up with the text. */
       .name img {
-        width: 160px;
-        height: 160px;
-        margin: -16px -12px -16px -16px;
+        width: 136px;
+        height: 136px;
+        margin: -14px -10px -14px -14px;
       }
 
       .tagline {
-        margin: 52px 0 0;
-        font-size: 50px;
+        margin: 44px 0 0;
+        font-size: 44px;
         font-weight: 700;
         line-height: 1.15;
+        text-wrap: balance;
       }
 
       .sub {
-        margin: 28px 0 0;
-        font-size: 28px;
+        margin: 24px 0 0;
+        font-size: 25px;
         line-height: 1.35;
+        text-wrap: balance;
         color: #c9cdd8;
       }
 
-      .panel {
+      /* The Mac panel and the Linux window side by side, as tall as each other, each with
+         its system's name under it. */
+      .shot {
         position: absolute;
-        right: 92px;
-        top: 44px;
-        width: 333px;
-        border-radius: 18px;
+        top: 74px;
+        margin: 0;
+        text-align: center;
+        font-size: 22px;
+        font-weight: 600;
+        color: #c9cdd8;
+      }
+
+      .shot img {
+        display: block;
+        height: 452px;
+        margin-bottom: 14px;
         box-shadow: 0 24px 60px rgb(0 0 0 / 0.6);
       }
+
+      .mac { right: 368px; }
+      .mac img { border-radius: 15px; }
+      .linux { right: 60px; }
+      .linux img { border-radius: 7px; }
 
       /* Decorative only: the monitor's light bar. */
       .lightbar {
@@ -83,10 +100,11 @@
   <body>
     <div class="text">
       <div class="name"><img src="icon.svg" alt="">Glowbar</div>
-      <p class="tagline">Control AORUS monitor RGB lighting on macOS</p>
-      <p class="sub">Free, open-source menu bar app for the LED light bar. Homebrew, CLI and Home Assistant.</p>
+      <p class="tagline">Control AORUS monitor RGB lighting on macOS and Linux</p>
+      <p class="sub">Free and open source. A menu bar app on the Mac, a window and tray icon on Linux, a CLI and Home Assistant.</p>
     </div>
-    <img class="panel" src="../docs/images/panel-dark.png" alt="">
+    <figure class="shot mac"><img src="../docs/images/panel-dark.png" alt="">macOS</figure>
+    <figure class="shot linux"><img src="../docs/images/linux-window-dark.png" alt="">Linux</figure>
     <div class="lightbar"></div>
   </body>
 </html>

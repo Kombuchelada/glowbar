@@ -346,7 +346,9 @@ The applications-menu icon is the Mac app's. `scripts/linux-icons.sh` makes
 `linux/icons/hicolor` from `assets/icon.png` again after that changes.
 
 `scripts/linux-window-pictures.sh` makes the pictures of the window in `docs/images` again
-after its looks change. It draws the panel with the window's own code and no display.
+after its looks change. It draws the panel with the window's own code and no display. The
+picture shown when a link to Glowbar is shared has the dark one in it, so run
+`scripts/render-social-preview.sh` on a Mac afterwards.
 
 The window's typeface is [Inter](https://rsms.me/inter/) (SIL Open Font License) and its
 icons are from [Lucide](https://lucide.dev) (ISC License), both built into the program.
