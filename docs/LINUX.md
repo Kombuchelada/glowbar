@@ -34,8 +34,8 @@ Debian, Ubuntu, Linux Mint:
 
 ```sh
 sudo install -d -m 0755 /etc/apt/keyrings
-sudo curl -fsSL -o /etc/apt/keyrings/kombuchelada.asc https://kombuchelada.github.io/packages/key.asc
-echo "deb [signed-by=/etc/apt/keyrings/kombuchelada.asc] https://kombuchelada.github.io/packages/apt stable main" | sudo tee /etc/apt/sources.list.d/kombuchelada.list
+sudo curl -fsSL -o /etc/apt/keyrings/kombuchelada.asc https://packages.avendesora.io/key.asc
+echo "deb [signed-by=/etc/apt/keyrings/kombuchelada.asc] https://packages.avendesora.io/apt stable main" | sudo tee /etc/apt/sources.list.d/kombuchelada.list
 sudo apt update
 sudo apt install glowbar
 ```
@@ -43,16 +43,16 @@ sudo apt install glowbar
 Fedora, RHEL, AlmaLinux, Rocky Linux:
 
 ```sh
-sudo curl -fsSL -o /etc/yum.repos.d/kombuchelada.repo https://kombuchelada.github.io/packages/rpm/kombuchelada.repo
+sudo curl -fsSL -o /etc/yum.repos.d/kombuchelada.repo https://packages.avendesora.io/rpm/kombuchelada.repo
 sudo dnf install glowbar
 ```
 
 Arch Linux:
 
 ```sh
-curl -fsSL https://kombuchelada.github.io/packages/key.asc | sudo pacman-key --add -
+curl -fsSL https://packages.avendesora.io/key.asc | sudo pacman-key --add -
 sudo pacman-key --lsign-key A268521A4870053F4D8B494E7D226F0F9384A49D
-printf '\n[kombuchelada]\nServer = https://kombuchelada.github.io/packages/arch/$arch\n' | sudo tee -a /etc/pacman.conf
+printf '\n[kombuchelada]\nServer = https://packages.avendesora.io/arch/$arch\n' | sudo tee -a /etc/pacman.conf
 sudo pacman -Sy glowbar
 ```
 
